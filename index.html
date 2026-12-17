@@ -1671,29 +1671,6 @@
             ])
           },
           {
-            id: 'comedy',
-            name: 'お笑い番組',
-            icon: '🎭',
-            desc: '配信サービスでお笑い番組を見てセンスを磨きます。',
-            changes: sortStatChanges([
-              { key: 'int', label: '知識', val: -15 },
-              { key: 'hum', label: 'ユーモア', val: Math.floor(30 * (state.bonus_command === 'お笑い番組' ? 1.5 : 1.0)) },
-              { key: 'scrap', label: 'ストレス', val: -20 },
-              { key: 'coin', label: '所持金', val: -50 }
-            ])
-          },
-          {
-            id: 'trash',
-            name: 'ゴミ拾い',
-            icon: '🧹',
-            desc: '街のボランティア清掃をしてお小遣いを稼ぎます。',
-            changes: sortStatChanges([
-              { key: 'hp', label: '体力', val: -Math.floor(20 * costRate) },
-              { key: 'soc', label: '社会性', val: Math.floor(25 * (state.bonus_command === 'ゴミ拾い' ? 1.5 : 1.0)) },
-              { key: 'coin', label: '所持金', val: 100 }
-            ])
-          },
-          {
             id: 'sleep',
             name: 'スリープ',
             icon: '💤',
