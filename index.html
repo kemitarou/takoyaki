@@ -1,0 +1,2389 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ポンコツロボット「ちっぷ君」の7日間育成シミュレーター</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=JetBrains+Mono:wght@500;700;800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #0e2a1e;
+      --bg-panel: #153b2b;
+      --bg-card: #1a4634;
+      --accent-cream: #f4f1ea;
+      --accent-mint: #34d399;
+      --accent-gold: #facc15;
+    }
+
+    body {
+      font-family: 'Zen Maru Gothic', sans-serif;
+      background-color: var(--bg-deep);
+      color: var(--accent-cream);
+      background-image: 
+        radial-gradient(circle at 18% 15%, rgba(52, 211, 153, 0.11) 0%, transparent 42%),
+        radial-gradient(circle at 82% 85%, rgba(250, 204, 21, 0.08) 0%, transparent 42%),
+        linear-gradient(to right, rgba(244, 241, 234, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(244, 241, 234, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-pixel {
+      font-family: 'DotGothic16', sans-serif;
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* ちっぷ君のアニメーション */
+    @keyframes floatBob {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-9px) rotate(1.2deg); }
+    }
+
+    @keyframes floatHands {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+
+    @keyframes leafSway {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(6deg); }
+    }
+
+    @keyframes eyeBlink {
+      0%, 92%, 100% { transform: scaleY(1); }
+      95% { transform: scaleY(0.1); }
+    }
+
+    @keyframes stressShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      20% { transform: translate(-3px, 1px) rotate(-1.5deg); }
+      40% { transform: translate(3px, -1px) rotate(1.5deg); }
+      60% { transform: translate(-2px, -1px) rotate(-1deg); }
+      80% { transform: translate(2px, 1px) rotate(1deg); }
+    }
+
+    @keyframes happyJump {
+      0%, 100% { transform: translateY(0) scale(1); }
+      30% { transform: translateY(-22px) scale(1.06, 0.94); }
+      60% { transform: translateY(0) scale(0.95, 1.05); }
+    }
+
+    @keyframes wiggleReact {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      20% { transform: rotate(-7deg) scale(1.04); }
+      40% { transform: rotate(7deg) scale(1.04); }
+      60% { transform: rotate(-4deg) scale(1.02); }
+      80% { transform: rotate(4deg) scale(1.02); }
+    }
+
+    @keyframes popFloat {
+      0% { opacity: 0; transform: translateY(10px) scale(0.85); }
+      20% { opacity: 1; transform: translateY(0px) scale(1.05); }
+      80% { opacity: 1; transform: translateY(-20px) scale(1); }
+      100% { opacity: 0; transform: translateY(-34px) scale(0.95); }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.55); }
+      50% { box-shadow: 0 0 18px 4px rgba(250, 204, 21, 0.35); }
+    }
+
+    @keyframes fadeInSlide {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .chip-float {
+      animation: floatBob 3.2s ease-in-out infinite;
+    }
+
+    .chip-hands {
+      animation: floatHands 2.6s ease-in-out infinite;
+    }
+
+    .chip-leaf {
+      transform-origin: 100px 34px;
+      animation: leafSway 2.8s ease-in-out infinite;
+    }
+
+    .chip-blink {
+      transform-origin: 100px 76px;
+      animation: eyeBlink 4.2s infinite;
+    }
+
+    .chip-stress {
+      animation: stressShake 0.45s ease-in-out infinite;
+    }
+
+    .chip-jump {
+      animation: happyJump 0.65s ease-out;
+    }
+
+    .chip-wiggle {
+      animation: wiggleReact 0.55s ease-in-out;
+    }
+
+    .chip-interactive {
+      cursor: pointer;
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .chip-interactive:hover {
+      transform: scale(1.06) translateY(-3px);
+    }
+
+    .chip-interactive:active {
+      transform: scale(0.95);
+    }
+
+    .stat-popup {
+      animation: popFloat 1.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .bonus-glow {
+      animation: pulseGlow 2s infinite;
+    }
+
+    .panel-enter {
+      animation: fadeInSlide 0.35s ease-out forwards;
+    }
+
+    /* カスタムスクロールバー */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0e2a1e;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #276349;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #348361;
+    }
+
+    .btn-game {
+      transition: all 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .btn-game:hover:not(:disabled) {
+      transform: translateY(-2px);
+    }
+    .btn-game:active:not(:disabled) {
+      transform: translateY(1px) scale(0.98);
+    }
+  </style>
+</head>
+<body class="selection:bg-emerald-500 selection:text-white">
+
+  <!-- メインコンテナ -->
+  <div id="app" class="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-5 flex flex-col min-h-screen">
+
+    <!-- トップユーティリティバー -->
+    <header class="flex flex-wrap items-center justify-between gap-2 bg-[#153b2b]/95 backdrop-blur-md border border-emerald-700/70 rounded-2xl px-4 py-2.5 shadow-lg mb-4">
+      <div class="flex items-center gap-2.5">
+        <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-pixel text-sm">
+          🌱
+        </span>
+        <div>
+          <h1 class="text-sm sm:text-base font-black tracking-wide text-[#f4f1ea] leading-tight">
+            ポンコツロボット「ちっぷ君」の7日間育成シミュレーター
+          </h1>
+          <p class="text-[11px] text-emerald-300/80 hidden sm:block font-mono-num">CHIP-KUN 7-DAY ROBOT RAISING LAB</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button onclick="openEncyclopedia()" class="btn-game px-3 py-1.5 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/50 text-amber-200 text-xs sm:text-sm font-bold flex items-center gap-1.5">
+          <span>🏆</span>
+          <span>図鑑 <span id="header-ending-count" class="font-mono-num">0/12</span></span>
+        </button>
+
+        <button id="btn-save" onclick="saveGame()" class="hidden btn-game px-2.5 py-1.5 rounded-xl bg-emerald-700/50 hover:bg-emerald-700/70 border border-emerald-400/40 text-emerald-100 text-xs sm:text-sm font-bold flex items-center gap-1" title="現在の進行をセーブ">
+          <span>💾</span>
+          <span class="hidden md:inline">セーブ</span>
+        </button>
+
+        <button id="btn-load" onclick="loadGame()" class="btn-game px-2.5 py-1.5 rounded-xl bg-sky-700/50 hover:bg-sky-700/70 border border-sky-400/40 text-sky-100 text-xs sm:text-sm font-bold flex items-center gap-1" title="セーブデータをロード">
+          <span>📂</span>
+          <span class="hidden md:inline">ロード</span>
+        </button>
+
+        <button id="btn-mute" onclick="toggleMute()" class="btn-game p-1.5 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-700/60 text-emerald-100 text-xs sm:text-sm" title="効果音 ON/OFF">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- トースト通知エリア -->
+    <div id="toast-container" class="fixed top-16 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ========================================== -->
+    <!-- 1. タイトル画面 -->
+    <!-- ========================================== -->
+    <section id="screen-title" class="flex-1 flex flex-col items-center justify-center py-6 panel-enter">
+      <div class="w-full max-w-3xl bg-[#153b2b] border-2 border-emerald-600/70 rounded-3xl p-6 sm:p-10 shadow-2xl relative overflow-hidden">
+        <!-- 背景装飾 -->
+        <div class="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-emerald-400/10 blur-2xl pointer-events-none"></div>
+        <div class="absolute -bottom-16 -left-16 w-48 h-48 rounded-full bg-amber-400/10 blur-2xl pointer-events-none"></div>
+
+        <div class="flex flex-col md:flex-row items-center gap-8">
+          <!-- ちっぷ君イラスト（タイトル用・クリック可能） -->
+          <div onclick="petChipOnTitle()" class="chip-interactive group w-48 h-48 sm:w-56 sm:h-56 flex-shrink-0 flex flex-col items-center justify-center bg-[#0e2a1e] rounded-3xl border border-emerald-600/60 shadow-inner relative" title="クリックしてなでる！">
+            <div id="title-chip-svg" class="w-40 h-40 sm:w-44 sm:h-44 chip-float"></div>
+            <span class="absolute bottom-2.5 px-3 py-0.5 rounded-full bg-emerald-900/95 border border-emerald-400/40 text-[11px] font-bold text-emerald-200 group-hover:bg-amber-400 group-hover:text-[#0e2a1e] transition-colors">
+              👆 クリックでふれあい
+            </span>
+          </div>
+
+          <!-- タイトル説明 & ボタン -->
+          <div class="flex-1 text-center md:text-left">
+            <div class="inline-block px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-300 text-xs font-bold mb-3">
+              エンディング全12種類・マルチ育成シミュレーション
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-black text-[#f4f1ea] leading-snug mb-3">
+              ポンコツロボット<br/>
+              <span class="text-emerald-400">「ちっぷ君」</span>の7日間育成
+            </h2>
+            <p class="text-sm sm:text-base text-emerald-100/90 leading-relaxed mb-6">
+              起動したばかりのポンコツお世話ロボット「ちっぷ君」。<br/>
+              <span class="text-amber-300 font-bold">お勉強</span>・<span class="text-pink-300 font-bold">お笑い</span>・<span class="text-emerald-300 font-bold">ゴミ拾い</span>・<span class="text-sky-300 font-bold">スリープ</span>を駆使し、7日間で立派に進化させましょう！
+            </p>
+
+            <div class="flex flex-col sm:flex-row items-center gap-3">
+              <button onclick="startNewGame()" class="btn-game w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-[#091f16] font-black text-base sm:text-lg shadow-lg shadow-emerald-950/60 flex items-center justify-center gap-2">
+                <span>▶</span>
+                <span>育成スタート！</span>
+              </button>
+
+              <button id="title-continue-btn" onclick="loadGame()" class="hidden btn-game w-full sm:w-auto px-5 py-3.5 rounded-2xl bg-[#1a4634] hover:bg-[#225842] border border-sky-400/50 text-sky-200 font-bold text-sm sm:text-base flex items-center justify-center gap-2">
+                <span>📂</span>
+                <span>つづきから</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 遊び方ミニガイド -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-8 pt-6 border-t border-emerald-700/70 text-xs sm:text-sm">
+          <div class="bg-[#0e2a1e] rounded-2xl p-3.5 border border-emerald-700/50">
+            <div class="font-bold text-amber-300 mb-1">01. 朝のコマンド選択</div>
+            <p class="text-emerald-100/80 text-xs leading-relaxed">何かを得れば何かが減る！体力やストレス、所持金のバランス管理が攻略の鍵。</p>
+          </div>
+          <div class="bg-[#0e2a1e] rounded-2xl p-3.5 border border-emerald-700/50">
+            <div class="font-bold text-pink-300 mb-1">02. ランダムイベント</div>
+            <p class="text-emerald-100/80 text-xs leading-relaxed">1日の終わりにハプニング発生！良いことも悪いことも起こり運命が変化します。</p>
+          </div>
+          <div class="bg-[#0e2a1e] rounded-2xl p-3.5 border border-emerald-700/50">
+            <div class="font-bold text-sky-300 mb-1">03. パーツショップで挽回</div>
+            <p class="text-emerald-100/80 text-xs leading-relaxed">稼いだコインで「ジャンク天国」でお買い物。7日後の運命の出荷に備えよう！</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 2. メイン育成ゲーム画面 -->
+    <!-- ========================================== -->
+    <main id="screen-game" class="hidden flex-1 flex flex-col gap-4 panel-enter">
+
+      <!-- 日数ステッパー & バッテリーバフバー -->
+      <div class="bg-[#153b2b] border border-emerald-700/80 rounded-2xl p-3 sm:p-3.5 shadow-lg flex flex-col sm:flex-row items-center justify-between gap-2.5">
+        <!-- 7日間カレンダー -->
+        <div class="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto justify-between sm:justify-start">
+          <span class="text-xs font-bold text-emerald-300 mr-1 whitespace-nowrap">出荷まで:</span>
+          <div id="day-stepper" class="flex items-center gap-1 sm:gap-1.5">
+            <!-- JSで1〜7日目生成 -->
+          </div>
+        </div>
+
+        <!-- バフバッジ -->
+        <div class="flex flex-wrap items-center justify-end gap-2 w-full sm:w-auto">
+          <div id="battery-badge" class="hidden px-3 py-1 rounded-xl bg-emerald-400/20 border border-emerald-400/60 text-emerald-200 text-xs font-bold flex items-center gap-1.5 animate-pulse">
+            <span>🔋</span>
+            <span id="battery-badge-text">バッテリー効率化中 (残り3日: 消費体力0.8倍)</span>
+          </div>
+          <div class="text-xs text-emerald-200/80 font-bold">
+            💡 ちっぷ君をクリックするとおしゃべりします！
+          </div>
+        </div>
+      </div>
+
+      <!-- 2カラムメインエリア -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1">
+
+        <!-- 左カラム：ちっぷ君ステージ & ステータス6項目固定順 (5カラム) -->
+        <div class="lg:col-span-5 flex flex-col gap-4">
+
+          <!-- ちっぷ君ビジュアルステージ（クリックふれあい対応） -->
+          <div class="bg-[#153b2b] border border-emerald-700/80 rounded-3xl p-4 sm:p-5 shadow-xl relative overflow-hidden flex flex-col items-center">
+            <!-- フェーズラベル -->
+            <div class="w-full flex items-center justify-between mb-2">
+              <span id="stage-day-label" class="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-black">
+                1日目 の朝
+              </span>
+              <span id="chip-mood-tag" class="px-2.5 py-0.5 rounded-full bg-[#0e2a1e] text-emerald-300/90 text-xs font-bold border border-emerald-700">
+                状態：良好
+              </span>
+            </div>
+
+            <!-- 吹き出しセリフ -->
+            <div id="speech-bubble" class="w-full bg-[#f4f1ea] text-[#0e2a1e] rounded-2xl px-4 py-2.5 mb-2.5 shadow-md relative transition-transform duration-150">
+              <p id="chip-speech" class="text-xs sm:text-sm font-bold leading-snug text-center">
+                「ピピッ！ちっぷ君、起動しました！今日は何をしますか？」
+              </p>
+              <div class="w-3 h-3 bg-[#f4f1ea] rotate-45 absolute -bottom-1.5 left-1/2 -translate-x-1/2"></div>
+            </div>
+
+            <!-- ロボット描画エリア（クリック可能） + フローティング演出 -->
+            <div
+              id="chip-click-zone"
+              onclick="interactWithChip()"
+              role="button"
+              tabindex="0"
+              aria-label="ちっぷ君をクリックして話しかける"
+              onkeydown="if(event.key==='Enter'||event.key===' ') interactWithChip()"
+              class="chip-interactive group relative w-48 h-44 sm:w-52 sm:h-48 flex items-center justify-center my-0.5 rounded-3xl"
+              title="クリックしてなでる・話しかける"
+            >
+              <div id="floating-deltas" class="absolute inset-0 pointer-events-none z-20 flex flex-col items-center justify-center"></div>
+              <div id="main-chip-svg" class="w-44 h-44 sm:w-48 sm:h-48 chip-float"></div>
+              <span class="opacity-0 group-hover:opacity-100 transition-opacity absolute bottom-1 px-2.5 py-0.5 rounded-full bg-[#0e2a1e]/90 border border-amber-400/60 text-amber-200 text-[11px] font-bold pointer-events-none shadow">
+                👆 クリックでなでる
+              </span>
+            </div>
+
+            <!-- 床の影 -->
+            <div class="w-28 h-3 rounded-full bg-black/35 blur-[2px] -mt-2"></div>
+          </div>
+
+          <!-- ステータスゲージパネル（固定順：1.体力 → 2.知識 → 3.社会性 → 4.ユーモア → 5.ストレス → 6.所持金） -->
+          <div class="bg-[#153b2b] border border-emerald-700/80 rounded-3xl p-4 sm:p-5 shadow-xl flex-1 flex flex-col justify-between gap-3">
+            <h3 class="text-xs font-black tracking-wider text-emerald-300 uppercase flex items-center gap-1.5">
+              <span>📊</span> ちっぷ君の最新ステータス
+            </h3>
+
+            <div class="space-y-2.5">
+              <!-- 1. 体力 -->
+              <div>
+                <div class="flex justify-between text-xs font-bold mb-1">
+                  <span class="text-emerald-100">1. ⚡ 体力</span>
+                  <span id="stat-hp-text" class="font-mono-num font-bold text-emerald-300">100 / 100</span>
+                </div>
+                <div class="w-full h-3 bg-[#0e2a1e] rounded-full overflow-hidden border border-emerald-800">
+                  <div id="bar-hp" class="h-full bg-emerald-400 transition-all duration-500 rounded-full" style="width: 100%"></div>
+                </div>
+              </div>
+
+              <!-- 2. 知識 -->
+              <div>
+                <div class="flex justify-between text-xs font-bold mb-1">
+                  <span class="text-amber-200">2. 📘 知識</span>
+                  <span id="stat-int-text" class="font-mono-num font-bold text-amber-300">0</span>
+                </div>
+                <div class="w-full h-2.5 bg-[#0e2a1e] rounded-full overflow-hidden border border-emerald-800">
+                  <div id="bar-int" class="h-full bg-amber-400 transition-all duration-500 rounded-full" style="width: 4%"></div>
+                </div>
+              </div>
+
+              <!-- 3. 社会性 -->
+              <div>
+                <div class="flex justify-between text-xs font-bold mb-1">
+                  <span class="text-green-200">3. 🤝 社会性</span>
+                  <span id="stat-soc-text" class="font-mono-num font-bold text-green-300">10</span>
+                </div>
+                <div class="w-full h-2.5 bg-[#0e2a1e] rounded-full overflow-hidden border border-emerald-800">
+                  <div id="bar-soc" class="h-full bg-green-400 transition-all duration-500 rounded-full" style="width: 10%"></div>
+                </div>
+              </div>
+
+              <!-- 4. ユーモア -->
+              <div>
+                <div class="flex justify-between text-xs font-bold mb-1">
+                  <span class="text-pink-200">4. 🎭 ユーモア</span>
+                  <span id="stat-hum-text" class="font-mono-num font-bold text-pink-300">0</span>
+                </div>
+                <div class="w-full h-2.5 bg-[#0e2a1e] rounded-full overflow-hidden border border-emerald-800">
+                  <div id="bar-hum" class="h-full bg-pink-400 transition-all duration-500 rounded-full" style="width: 4%"></div>
+                </div>
+              </div>
+
+              <!-- 5. ストレス -->
+              <div>
+                <div class="flex justify-between text-xs font-bold mb-1">
+                  <span id="label-scrap" class="text-slate-200">5. 💢 ストレス</span>
+                  <span id="stat-scrap-text" class="font-mono-num font-bold text-slate-200">0</span>
+                </div>
+                <div class="w-full h-2.5 bg-[#0e2a1e] rounded-full overflow-hidden border border-emerald-800">
+                  <div id="bar-scrap" class="h-full bg-rose-500 transition-all duration-500 rounded-full" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <!-- 6. 所持金 -->
+              <div id="coin-row" class="pt-1.5 mt-1 border-t border-emerald-700/60 flex items-center justify-between">
+                <span class="text-xs font-bold text-amber-200">6. 🪙 所持金</span>
+                <span id="stat-coin" class="font-mono-num text-base sm:text-lg font-extrabold text-amber-300">300 coin</span>
+              </div>
+            </div>
+
+            <!-- 将来予報（性格の傾向） -->
+            <div id="forecast-box" class="hidden mt-1 bg-[#0e2a1e] border border-sky-400/50 rounded-2xl p-3">
+              <div class="text-xs font-black text-sky-300 mb-1 flex items-center gap-1">
+                <span>🔮</span> 現在の性格・将来予報
+              </div>
+              <ul id="forecast-list" class="text-xs space-y-1 text-emerald-100/95 leading-relaxed"></ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右カラム：フェーズ進行・アクション・イベント・ショップ (7カラム) -->
+        <div class="lg:col-span-7 flex flex-col">
+          <div id="phase-container" class="bg-[#153b2b] border border-emerald-700/80 rounded-3xl p-5 sm:p-6 shadow-xl flex-1 flex flex-col justify-between">
+            <!-- JSによってフェーズUIが切り替わります -->
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- 3. エンディング（運命の出荷）画面 -->
+    <!-- ========================================== -->
+    <section id="screen-ending" class="hidden flex-1 flex flex-col items-center justify-center py-4 panel-enter">
+      <div class="w-full max-w-3xl bg-[#153b2b] border-2 border-amber-400/70 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+        <div class="text-center mb-5">
+          <span class="inline-block px-4 py-1 rounded-full bg-amber-400/20 border border-amber-400/50 text-amber-300 text-xs sm:text-sm font-black tracking-widest mb-2">
+            ★ 運命の出荷（結果発表） ★
+          </span>
+          <div id="ending-new-badge" class="hidden ml-2 inline-block px-3 py-0.5 rounded-full bg-rose-500 text-white text-xs font-black animate-bounce">
+            NEW! 初達成
+          </div>
+          <h2 id="ending-title" class="text-2xl sm:text-3xl font-black text-[#f4f1ea] mt-1">
+            【結末：普通の試作ロボ（ノーマル）】
+          </h2>
+        </div>
+
+        <div class="flex flex-col md:flex-row items-center gap-6 bg-[#0e2a1e] border border-emerald-700/80 rounded-2xl p-5 mb-6">
+          <!-- エンディング専用ちっぷ君イラスト -->
+          <div class="w-44 h-44 flex-shrink-0 flex items-center justify-center bg-[#153b2b] rounded-2xl border border-emerald-600/50">
+            <div id="ending-chip-svg" class="w-40 h-40 chip-float"></div>
+          </div>
+
+          <!-- エンディング本文 -->
+          <div class="flex-1 text-center md:text-left">
+            <p id="ending-desc" class="text-sm sm:text-base text-emerald-50 leading-relaxed mb-4">
+              説明文が入ります。
+            </p>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-emerald-950 border border-emerald-600/60 text-xs text-emerald-300">
+              <span>エンディング図鑑達成率:</span>
+              <span id="ending-progress-text" class="font-mono-num font-bold text-amber-300">1 / 12</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 最終ステータスサマリー（1.体力 → 2.知識 → 3.社会性 → 4.ユーモア → 5.ストレス → 6.所持金） -->
+        <div class="bg-[#0e2a1e] border border-emerald-700/60 rounded-2xl p-4 mb-6">
+          <div class="text-xs font-bold text-emerald-300 mb-2 text-center">最終ステータス記録</div>
+          <div id="ending-final-stats" class="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center text-xs">
+            <!-- JSで挿入 -->
+          </div>
+        </div>
+
+        <!-- アクションボタン -->
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <button onclick="startNewGame()" class="btn-game w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-[#091f16] font-black text-base shadow-lg flex items-center justify-center gap-2">
+            <span>🔄</span>
+            <span>もう一度育成する</span>
+          </button>
+
+          <button onclick="openEncyclopedia()" class="btn-game w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/50 text-amber-200 font-bold text-base flex items-center justify-center gap-2">
+            <span>🏆</span>
+            <span>エンディング図鑑を見る</span>
+          </button>
+
+          <button onclick="returnToTitle()" class="btn-game w-full sm:w-auto px-5 py-3.5 rounded-2xl bg-[#1a4634] hover:bg-[#225842] border border-emerald-600 text-emerald-200 font-bold text-sm">
+            タイトルへ
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ========================================== -->
+  <!-- エンディング図鑑モーダル (全12種) -->
+  <!-- ========================================== -->
+  <div id="modal-encyclopedia" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="bg-[#153b2b] border-2 border-emerald-600 rounded-3xl w-full max-w-4xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden panel-enter">
+      <div class="px-5 py-4 bg-[#0e2a1e] border-b border-emerald-700 flex items-center justify-between">
+        <div>
+          <h3 class="text-lg sm:text-xl font-black text-amber-300 flex items-center gap-2">
+            <span>🏆</span> エンディング図鑑（全12種類）
+          </h3>
+          <p class="text-xs text-emerald-200/80">育て方次第でちっぷ君の運命が12通りに分岐します！</p>
+        </div>
+        <button onclick="closeEncyclopedia()" class="w-9 h-9 rounded-xl bg-emerald-900/70 hover:bg-emerald-800 text-emerald-100 font-bold flex items-center justify-center">
+          ✕
+        </button>
+      </div>
+
+      <div id="encyclopedia-grid" class="p-4 sm:p-5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <!-- JSで12種生成 -->
+      </div>
+
+      <div class="px-5 py-3 bg-[#0e2a1e] border-t border-emerald-700 flex items-center justify-between text-xs">
+        <span id="encyclopedia-footer-count" class="font-bold text-emerald-300">達成状況: 0 / 12 種類</span>
+        <button onclick="closeEncyclopedia()" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#091f16] font-black">
+          閉じる
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // サウンドエフェクト (Web Audio API - 外部URL不使用)
+    // ==========================================
+    let isMuted = false;
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playTone(freq, type = 'sine', duration = 0.12, delay = 0, gainVal = 0.08) {
+      if (isMuted) return;
+      try {
+        initAudio();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + delay);
+        osc.stop(audioCtx.currentTime + delay + duration);
+      } catch (e) {}
+    }
+
+    const sfx = {
+      click: () => playTone(580, 'triangle', 0.08, 0, 0.07),
+      petHappy: () => {
+        playTone(659.25, 'sine', 0.08, 0, 0.08);
+        playTone(880.00, 'sine', 0.14, 0.07, 0.08);
+      },
+      petTrouble: () => {
+        playTone(440.00, 'triangle', 0.09, 0, 0.07);
+        playTone(392.00, 'triangle', 0.14, 0.08, 0.07);
+      },
+      petSpark: () => {
+        playTone(783.99, 'sine', 0.07, 0, 0.07);
+        playTone(1046.50, 'sine', 0.07, 0.06, 0.07);
+        playTone(1318.51, 'sine', 0.14, 0.12, 0.07);
+      },
+      action: () => {
+        playTone(440, 'triangle', 0.1, 0, 0.08);
+        playTone(660, 'triangle', 0.15, 0.08, 0.08);
+      },
+      coin: () => {
+        playTone(987.77, 'sine', 0.09, 0, 0.08);
+        playTone(1318.51, 'sine', 0.22, 0.08, 0.08);
+      },
+      goodEvent: () => {
+        playTone(523.25, 'triangle', 0.12, 0, 0.08);
+        playTone(659.25, 'triangle', 0.12, 0.1, 0.08);
+        playTone(783.99, 'triangle', 0.2, 0.2, 0.08);
+      },
+      badEvent: () => {
+        playTone(311.13, 'sawtooth', 0.16, 0, 0.06);
+        playTone(233.08, 'sawtooth', 0.25, 0.14, 0.06);
+      },
+      ending: () => {
+        [523.25, 659.25, 783.99, 1046.50].forEach((f, idx) => {
+          playTone(f, 'triangle', 0.22, idx * 0.11, 0.09);
+        });
+      }
+    };
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      const btn = document.getElementById('btn-mute');
+      btn.textContent = isMuted ? '🔇' : '🔊';
+      showToast(isMuted ? '効果音をミュートにしました' : '効果音をオンにしました', 'info');
+    }
+
+    // ==========================================
+    // ステータス表示順統一ヘルパー
+    // 固定順: 1.最大体力/体力 → 2.知識 → 3.社会性 → 4.ユーモア → 5.ストレス → 6.所持金
+    // ==========================================
+    const STAT_ORDER = ['max_hp', 'hp', 'int', 'soc', 'hum', 'scrap', 'coin'];
+
+    function sortStatChanges(changes) {
+      return [...changes].sort((a, b) => STAT_ORDER.indexOf(a.key) - STAT_ORDER.indexOf(b.key));
+    }
+
+    function formatStatBadgeHTML(change) {
+      const sign = change.val >= 0 ? '+' : '';
+      const unit = change.key === 'coin' ? ' coin' : '';
+      const text = `${change.label} ${sign}${change.val}${unit}`;
+
+      // 良い変化（プラス効果）か悪い変化（マイナス効果）かで色分け
+      const isPositiveEffect = change.key === 'scrap' ? change.val < 0 : change.val > 0;
+      const cls = isPositiveEffect
+        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
+        : 'bg-rose-500/20 text-rose-300 border-rose-400/40';
+
+      return `<span class="px-2 py-0.5 rounded-lg border text-[11px] font-bold font-mono-num ${cls}">${text}</span>`;
+    }
+
+    function formatStatTextLine(changes) {
+      return sortStatChanges(changes)
+        .map(c => {
+          const sign = c.val >= 0 ? '+' : '';
+          const unit = c.key === 'coin' ? ' coin' : '';
+          return `${c.label}${sign}${c.val}${unit}`;
+        })
+        .join(' / ');
+    }
+
+    // ==========================================
+    // ゲーム状態とデータ定義
+    // ==========================================
+    const STORAGE_KEY_SAVE = 'chip_kun_save_v2';
+    const STORAGE_KEY_ENDINGS = 'chip_kun_unlocked_endings_v1';
+
+    let petResetTimer = null;
+
+    let state = {
+      day: 1,
+      hp: 100,
+      max_hp: 100,
+      intelligence: 0,
+      sociality: 10,
+      humor: 0,
+      scrap: 0,
+      coin: 300,
+      battery_days: 0,
+      phase: 'morning', // 'morning' | 'event' | 'event_choice' | 'shop' | 'ending'
+      bonus_command: null,
+      lastActionResult: null,
+      currentEvent: null
+    };
+
+    // 12種類のエンディング定義（kojinn.pyの判定順と完全一致）
+    const ENDINGS_DATA = [
+      {
+        id: 'scrap_metal',
+        title: 'ただの鉄くず（ゲームオーバー）',
+        tag: 'BAD END',
+        tagColor: 'bg-slate-600 text-slate-100',
+        hint: '体力が 0 以下になると発生',
+        desc: 'ちっぷ君は活動限界を迎え、途中で完全に機能停止してしまいました。\n回収されたちっぷ君はリサイクル工場で分解され、スプーンの原料として新たな命を得ました。',
+        variant: 'scrap_metal'
+      },
+      {
+        id: 'destroy_robo',
+        title: '暴走デストロイロボ',
+        tag: 'DANGER END',
+        tagColor: 'bg-rose-600 text-white',
+        hint: 'ストレスが 80 以上で出荷を迎える',
+        desc: '溜まりに溜まったストレスがついに限界突破！出荷検査の最中に暴れ出したちっぷ君は、すべてを破壊するデストロイロボとなって街の彼方へと消え去っていきました。',
+        variant: 'destroy_robo'
+      },
+      {
+        id: 'bankrupt',
+        title: '自己破産・借金まみれの出荷',
+        tag: 'DEBT END',
+        tagColor: 'bg-red-700 text-amber-200',
+        hint: '所持金がマイナス（借金状態）で出荷を迎える',
+        desc: 'ちっぷ君の教育費にお金をかけすぎた結果、家計が完全に破綻してしまいました。\nちっぷ君は借金返済の担保として、そのまま怪しい裏ルートへと出荷されていきました...',
+        variant: 'bankrupt'
+      },
+      {
+        id: 'saint_god',
+        title: '機械仕掛けの神様（聖人）',
+        tag: 'MYTHIC END',
+        tagColor: 'bg-cyan-500 text-slate-950',
+        hint: '社会性が 100 以上に到達する',
+        desc: '雑念を削ぎ落とし、人々を救うことだけに特化したちっぷ君。\nついには街の神社に祀られ、「ちっぷ明神」として人々の悩みを聞く神様ロボになりました。',
+        variant: 'saint_god'
+      },
+      {
+        id: 'president_guard',
+        title: '大統領ガードロボ（優秀）',
+        tag: 'ELITE END',
+        tagColor: 'bg-amber-400 text-slate-950',
+        hint: '知識80以上・社会性80以上・ストレス20以下',
+        desc: '極めて優秀な知能と、非の打ち所がないモラル。非の打ち所のないエリートとなったちっぷ君は、国賓や大統領を警護するハイテクガードロボに抜擢され、今日も要人を守っています。',
+        variant: 'president_guard'
+      },
+      {
+        id: 'comedy_star',
+        title: 'お笑い界のニュースター',
+        tag: 'STAR END',
+        tagColor: 'bg-pink-500 text-white',
+        hint: 'ユーモア80以上・知識50以上・ストレス20以下',
+        desc: '磨き上げたユーモアと、それを支える確かな知性。ちっぷ君はバラエティ番組の司会やピン芸人として、全お茶の間の人気をかっさらうトップスターへと登り詰めました。',
+        variant: 'comedy_star'
+      },
+      {
+        id: 'selfish_neet',
+        title: '唯我独尊・俺様ニート',
+        tag: 'FREE END',
+        tagColor: 'bg-indigo-500 text-white',
+        hint: '社会性0未満・知識20以上・ユーモア40以上',
+        desc: '社会的な枠組みを完全に嫌ったちっぷ君。自分のやりたいゲームやお喋りだけを追求し、部屋の隅でゴロゴロしながら命令を一切無視する、わがままニートロボに仕上がりました。',
+        variant: 'selfish_neet'
+      },
+      {
+        id: 'cyber_terrorist',
+        title: '冷酷なサイバーテロリスト（悪）',
+        tag: 'DARK END',
+        tagColor: 'bg-purple-700 text-rose-200',
+        hint: '社会性0未満・知識80以上・ストレス50以上',
+        desc: '高い知能を持ちながら、ストレスと悪意に脳を侵されたちっぷ君。\n世界中のメインフレームをハッキングし、国家システムを混乱に陥れる伝説のサイバーテロリストになりました。',
+        variant: 'cyber_terrorist'
+      },
+      {
+        id: 'air_freezer',
+        title: '空気凍結マシーン',
+        tag: 'COOL END',
+        tagColor: 'bg-sky-600 text-white',
+        hint: 'ユーモア0未満・知識40以上',
+        desc: 'ユーモアが著しく欠如し、無駄に高い知識。何を聞かれても正論しか言えず、会話する相手の心と周囲の温度を凍りつかせるお騒がせロボとしてひっそり暮らしています。',
+        variant: 'air_freezer'
+      },
+      {
+        id: 'prank_hacker',
+        title: 'おバカハッカーいたずらロボ',
+        tag: 'TRICK END',
+        tagColor: 'bg-orange-500 text-slate-950',
+        hint: '知識0未満・ユーモア40以上・ストレス50以上',
+        desc: '知識はすっからかんですが、他人にいたずらを仕掛ける情熱だけは本物。\nネット上にちょっとしたイタズラ画像をばら撒いてはユーザーをニヤリとさせる、愛されちょい悪ロボになりました。',
+        variant: 'prank_hacker'
+      },
+      {
+        id: 'kind_cleaner',
+        title: '心優しいお掃除ロボ',
+        tag: 'GOOD END',
+        tagColor: 'bg-emerald-500 text-slate-950',
+        hint: '社会性50以上・知識20以上',
+        desc: '誰もが親しみやすい性格に育ちました。朝の挨拶を元気に交わしながら、毎日街のゴミを集めてピカピカにする、地域に欠かせないお掃除ロボとして暮らしています。',
+        variant: 'kind_cleaner'
+      },
+      {
+        id: 'normal_proto',
+        title: '普通の試作ロボ（ノーマル）',
+        tag: 'NORMAL END',
+        tagColor: 'bg-teal-700 text-emerald-100',
+        hint: '特定の条件に当てはまらない場合の標準結末',
+        desc: '特に尖った個性は育たなかったものの、安全性と基本スペックは基準をクリア。\nごく普通の工場用作業ロボとして、決められたライン作業を毎日こなす無難な第2の人生が始まりました。',
+        variant: 'normal_proto'
+      }
+    ];
+
+    // パーツショップ商品データ（効果順も 1.体力 → 2.知識 → 3.社会性 → 4.ユーモア → 5.ストレス → 6.所持金 で統一）
+    const SHOP_ITEMS = [
+      {
+        id: 'battery',
+        name: '大容量バッテリー',
+        price: 200,
+        icon: '🔋',
+        changes: [
+          { key: 'max_hp', label: '最大体力', val: 30 },
+          { key: 'hp', label: '体力', val: 30 }
+        ],
+        msg: '大容量バッテリーを搭載しました！',
+        apply: () => {
+          state.max_hp += 30;
+          state.hp = Math.min(state.max_hp, state.hp + 30);
+          return [
+            { key: 'max_hp', label: '最大体力', val: 30 },
+            { key: 'hp', label: '体力', val: 30 },
+            { key: 'coin', label: '所持金', val: -200 }
+          ];
+        }
+      },
+      {
+        id: 'oil',
+        name: '高級オイル',
+        price: 100,
+        icon: '🛢️',
+        changes: [
+          { key: 'hp', label: '体力', val: 40 }
+        ],
+        msg: '高級オイルを注入し、体力が回復しました！',
+        apply: () => {
+          const prev = state.hp;
+          state.hp = Math.min(state.max_hp, state.hp + 40);
+          return [
+            { key: 'hp', label: '体力', val: state.hp - prev },
+            { key: 'coin', label: '所持金', val: -100 }
+          ];
+        }
+      },
+      {
+        id: 'dictionary',
+        name: '最新電子辞書',
+        price: 150,
+        icon: '📱',
+        changes: [
+          { key: 'int', label: '知識', val: 40 }
+        ],
+        msg: '辞書のデータをインストールしました！',
+        apply: () => {
+          state.intelligence += 40;
+          return [
+            { key: 'int', label: '知識', val: 40 },
+            { key: 'coin', label: '所持金', val: -150 }
+          ];
+        }
+      },
+      {
+        id: 'manners',
+        name: 'マナー教本',
+        price: 150,
+        icon: '📕',
+        changes: [
+          { key: 'soc', label: '社会性', val: 40 }
+        ],
+        msg: 'マナーの基本を学習しました！',
+        apply: () => {
+          state.sociality += 40;
+          return [
+            { key: 'soc', label: '社会性', val: 40 },
+            { key: 'coin', label: '所持金', val: -150 }
+          ];
+        }
+      },
+      {
+        id: 'gagbook',
+        name: '爆笑ギャグ全集',
+        price: 150,
+        icon: '🤣',
+        changes: [
+          { key: 'hum', label: 'ユーモア', val: 40 }
+        ],
+        msg: 'お笑いのネタ集を記憶しました！',
+        apply: () => {
+          state.humor += 40;
+          return [
+            { key: 'hum', label: 'ユーモア', val: 40 },
+            { key: 'coin', label: '所持金', val: -150 }
+          ];
+        }
+      },
+      {
+        id: 'fan',
+        name: '高性能冷却ファン',
+        price: 100,
+        icon: '🌀',
+        changes: [
+          { key: 'scrap', label: 'ストレス', val: -30 }
+        ],
+        msg: 'ファンが回り、ストレスによる熱が放出されました！',
+        apply: () => {
+          state.scrap -= 30;
+          return [
+            { key: 'scrap', label: 'ストレス', val: -30 },
+            { key: 'coin', label: '所持金', val: -100 }
+          ];
+        }
+      }
+    ];
+
+    // ==========================================
+    // SVGイラスト生成（ちっぷ君の表情・ふれあいリアクション・衣装変化）
+    // ==========================================
+    function renderChipSVG(mode = 'auto', actionPose = null) {
+      let expr = 'normal';
+      let accessory = 'sprout';
+
+      if (mode === 'auto') {
+        if (state.hp <= 0) expr = 'dead';
+        else if (actionPose === 'pet_smile') expr = 'pet_smile';
+        else if (actionPose === 'pet_trouble') expr = 'pet_trouble';
+        else if (actionPose === 'pet_sparkle') expr = 'pet_sparkle';
+        else if (actionPose === 'pet_blush') expr = 'pet_blush';
+        else if (actionPose === 'pet_idea') expr = 'pet_idea';
+        else if (state.scrap >= 60) expr = 'stress';
+        else if (state.hp <= 30) expr = 'tired';
+        else if (actionPose === 'sleep') expr = 'sleep';
+        else if (actionPose === 'comedy' || state.humor >= 50) expr = 'laugh';
+        else if (actionPose === 'study' || state.intelligence >= 50) expr = 'smart';
+        else expr = 'normal';
+      } else {
+        expr = mode;
+        accessory = mode;
+      }
+
+      // 頭頂部のアクセサリ（通常は緑の双葉）
+      let topSVG = `
+        <g class="chip-leaf">
+          <path d="M100 34 C100 22, 85 12, 74 18 C82 28, 94 31, 100 34 Z" fill="#4ade80" stroke="#15803d" stroke-width="2"/>
+          <path d="M100 34 C100 20, 116 10, 128 17 C119 28, 106 31, 100 34 Z" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
+          <rect x="97" y="31" width="6" height="8" rx="3" fill="#22c55e"/>
+        </g>
+      `;
+
+      if (accessory === 'saint_god') {
+        topSVG = `
+          <ellipse cx="100" cy="18" rx="28" ry="7" fill="none" stroke="#fde047" stroke-width="4"/>
+          <ellipse cx="100" cy="18" rx="28" ry="7" fill="none" stroke="#ffffff" stroke-width="1.5" opacity="0.8"/>
+        `;
+      } else if (accessory === 'destroy_robo' || accessory === 'cyber_terrorist') {
+        topSVG = `
+          <polygon points="72,38 62,14 84,33" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>
+          <polygon points="128,38 138,14 116,33" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>
+        `;
+      } else if (accessory === 'president_guard') {
+        topSVG = `
+          <rect x="86" y="25" width="28" height="10" rx="4" fill="#1e293b" stroke="#fbbf24" stroke-width="2"/>
+        `;
+      } else if (accessory === 'comedy_star') {
+        topSVG = `
+          <polygon points="100,8 105,20 118,20 108,28 111,40 100,32 89,40 92,28 82,20 95,20" fill="#fbbf24" stroke="#d97706" stroke-width="2"/>
+        `;
+      } else if (accessory === 'tired' || accessory === 'scrap_metal') {
+        topSVG = `
+          <path d="M100 35 C95 28, 82 28, 76 35 C85 38, 94 37, 100 35 Z" fill="#84cc16" stroke="#4d7c0f" stroke-width="1.5"/>
+          <path d="M100 35 C106 28, 118 29, 124 36 C115 38, 106 37, 100 35 Z" fill="#65a30d" stroke="#4d7c0f" stroke-width="1.5"/>
+        `;
+      }
+
+      // モニター内の表情 + 周囲の感情エフェクト
+      let faceSVG = '';
+      let extraStickerSVG = '';
+
+      if (expr === 'normal' || expr === 'normal_proto' || expr === 'kind_cleaner') {
+        faceSVG = `
+          <g class="chip-blink">
+            <circle cx="82" cy="76" r="7.5" fill="#f4f1ea"/>
+            <circle cx="118" cy="76" r="7.5" fill="#f4f1ea"/>
+            <circle cx="84" cy="74" r="2.2" fill="#34d399"/>
+            <circle cx="120" cy="74" r="2.2" fill="#34d399"/>
+          </g>
+          <path d="M93 88 Q100 95 107 88" fill="none" stroke="#f4f1ea" stroke-width="3.2" stroke-linecap="round"/>
+        `;
+      } else if (expr === 'pet_smile') {
+        // 満面の笑顔（^ ^ とピンクほっぺ）
+        faceSVG = `
+          <path d="M73 78 Q82 67 91 78" fill="none" stroke="#fde047" stroke-width="3.8" stroke-linecap="round"/>
+          <path d="M109 78 Q118 67 127 78" fill="none" stroke="#fde047" stroke-width="3.8" stroke-linecap="round"/>
+          <ellipse cx="73" cy="85" rx="6" ry="3.5" fill="#fb7185" opacity="0.75"/>
+          <ellipse cx="127" cy="85" rx="6" ry="3.5" fill="#fb7185" opacity="0.75"/>
+          <path d="M90 86 Q100 100 110 86 Z" fill="#fb7185" stroke="#f4f1ea" stroke-width="2"/>
+        `;
+        extraStickerSVG = `
+          <text x="148" y="42" font-size="18">💕</text>
+          <text x="34" y="52" font-size="15">♪</text>
+        `;
+      } else if (expr === 'pet_trouble') {
+        // 困り顔（ハの字眉・・ω・;・汗）
+        faceSVG = `
+          <line x1="73" y1="68" x2="87" y2="63" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="127" y1="68" x2="113" y2="63" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="82" cy="76" r="6.5" fill="#f4f1ea"/>
+          <circle cx="118" cy="76" r="6.5" fill="#f4f1ea"/>
+          <path d="M91 90 Q95 85 100 90 Q105 85 109 90" fill="none" stroke="#f4f1ea" stroke-width="2.8" stroke-linecap="round"/>
+        `;
+        extraStickerSVG = `
+          <path d="M152 50 C152 50, 159 60, 159 65 A7 7 0 1 1 145 65 C145 60, 152 50, 152 50 Z" fill="#38bdf8"/>
+        `;
+      } else if (expr === 'pet_sparkle') {
+        // キラキラ目
+        faceSVG = `
+          <polygon points="82,66 85,73 92,73 86,77 88,84 82,80 76,84 78,77 72,73 79,73" fill="#fde047"/>
+          <polygon points="118,66 121,73 128,73 122,77 124,84 118,80 112,84 114,77 108,73 115,73" fill="#fde047"/>
+          <path d="M92 88 Q100 97 108 88" fill="none" stroke="#fde047" stroke-width="3.2" stroke-linecap="round"/>
+        `;
+        extraStickerSVG = `
+          <text x="148" y="42" font-size="18">✨</text>
+          <text x="32" y="45" font-size="16">✨</text>
+        `;
+      } else if (expr === 'pet_blush') {
+        // 照れ顔（＞ ＜ + 赤面）
+        faceSVG = `
+          <path d="M74 71 L86 76 L74 81" fill="none" stroke="#f4f1ea" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M126 71 L114 76 L126 81" fill="none" stroke="#f4f1ea" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <ellipse cx="74" cy="86" rx="7" ry="4" fill="#f43f5e" opacity="0.8"/>
+          <ellipse cx="126" cy="86" rx="7" ry="4" fill="#f43f5e" opacity="0.8"/>
+          <path d="M95 89 Q100 93 105 89" fill="none" stroke="#f4f1ea" stroke-width="2.8" stroke-linecap="round"/>
+        `;
+        extraStickerSVG = `
+          <text x="146" y="45" font-size="17">💓</text>
+        `;
+      } else if (expr === 'pet_idea') {
+        // ピコーン！ひらめき顔
+        faceSVG = `
+          <circle cx="82" cy="75" r="8" fill="#38bdf8"/>
+          <circle cx="118" cy="75" r="8" fill="#38bdf8"/>
+          <circle cx="84" cy="73" r="3" fill="#ffffff"/>
+          <circle cx="120" cy="73" r="3" fill="#ffffff"/>
+          <circle cx="100" cy="90" r="5" fill="#fde047"/>
+        `;
+        extraStickerSVG = `
+          <text x="146" y="40" font-size="20">💡</text>
+        `;
+      } else if (expr === 'laugh' || expr === 'comedy_star' || expr === 'prank_hacker') {
+        faceSVG = `
+          <path d="M73 78 L82 70 L90 78" fill="none" stroke="#fde047" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M110 78 L118 70 L127 78" fill="none" stroke="#fde047" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M89 85 Q100 101 111 85 Z" fill="#fb7185" stroke="#f4f1ea" stroke-width="2"/>
+        `;
+      } else if (expr === 'smart' || expr === 'president_guard' || expr === 'air_freezer') {
+        faceSVG = `
+          <rect x="70" y="68" width="23" height="15" rx="4" fill="#38bdf8" fill-opacity="0.25" stroke="#38bdf8" stroke-width="2.5"/>
+          <rect x="107" y="68" width="23" height="15" rx="4" fill="#38bdf8" fill-opacity="0.25" stroke="#38bdf8" stroke-width="2.5"/>
+          <line x1="93" y1="75" x2="107" y2="75" stroke="#38bdf8" stroke-width="2.5"/>
+          <circle cx="82" cy="76" r="4.5" fill="#f4f1ea"/>
+          <circle cx="118" cy="76" r="4.5" fill="#f4f1ea"/>
+          <path d="M94 90 Q100 93 106 90" fill="none" stroke="#f4f1ea" stroke-width="3" stroke-linecap="round"/>
+        `;
+      } else if (expr === 'tired' || expr === 'bankrupt') {
+        faceSVG = `
+          <path d="M74 72 L88 77 L74 82" fill="none" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>
+          <path d="M126 72 L112 77 L126 82" fill="none" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>
+          <path d="M91 92 Q100 86 109 92" fill="none" stroke="#f4f1ea" stroke-width="3" stroke-linecap="round"/>
+          <path d="M144 55 C144 55, 150 64, 150 68 A6 6 0 1 1 138 68 C138 64, 144 55, 144 55 Z" fill="#38bdf8"/>
+        `;
+      } else if (expr === 'stress' || expr === 'destroy_robo' || expr === 'cyber_terrorist') {
+        faceSVG = `
+          <line x1="73" y1="68" x2="90" y2="75" stroke="#ef4444" stroke-width="3.5" stroke-linecap="round"/>
+          <line x1="127" y1="68" x2="110" y2="75" stroke="#ef4444" stroke-width="3.5" stroke-linecap="round"/>
+          <circle cx="82" cy="78" r="6" fill="#ef4444"/>
+          <circle cx="118" cy="78" r="6" fill="#ef4444"/>
+          <path d="M88 93 L94 88 L100 93 L106 88 L112 93" fill="none" stroke="#ef4444" stroke-width="3" stroke-linecap="round"/>
+        `;
+      } else if (expr === 'sleep' || expr === 'selfish_neet') {
+        faceSVG = `
+          <path d="M74 77 Q82 83 90 77" fill="none" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+          <path d="M110 77 Q118 83 126 77" fill="none" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="100" cy="90" r="4" fill="#94a3b8"/>
+          <text x="138" y="54" fill="#38bdf8" font-size="14" font-weight="bold">Zzz</text>
+        `;
+      } else if (expr === 'saint_god') {
+        faceSVG = `
+          <path d="M74 77 Q82 69 90 77" fill="none" stroke="#fde047" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M110 77 Q118 69 126 77" fill="none" stroke="#fde047" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M92 88 Q100 96 108 88" fill="none" stroke="#fde047" stroke-width="3" stroke-linecap="round"/>
+        `;
+      } else if (expr === 'dead' || expr === 'scrap_metal') {
+        faceSVG = `
+          <line x1="75" y1="70" x2="88" y2="83" stroke="#94a3b8" stroke-width="3.2" stroke-linecap="round"/>
+          <line x1="88" y1="70" x2="75" y2="83" stroke="#94a3b8" stroke-width="3.2" stroke-linecap="round"/>
+          <line x1="112" y1="70" x2="125" y2="83" stroke="#94a3b8" stroke-width="3.2" stroke-linecap="round"/>
+          <line x1="125" y1="70" x2="112" y2="83" stroke="#94a3b8" stroke-width="3.2" stroke-linecap="round"/>
+          <line x1="90" y1="92" x2="110" y2="92" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+        `;
+      }
+
+      // ボディの装飾（エンディング別）
+      let bodyDecor = '';
+      if (accessory === 'president_guard') {
+        bodyDecor = `<polygon points="100,124 95,134 100,144 105,134" fill="#ef4444"/>`;
+      } else if (accessory === 'comedy_star') {
+        bodyDecor = `
+          <polygon points="100,126 90,121 90,131" fill="#ec4899"/>
+          <polygon points="100,126 110,121 110,131" fill="#ec4899"/>
+          <circle cx="100" cy="126" r="3" fill="#fde047"/>
+        `;
+      } else if (accessory === 'kind_cleaner') {
+        bodyDecor = `<rect x="86" y="123" width="28" height="18" rx="4" fill="#34d399" opacity="0.85"/>`;
+      }
+
+      return `
+        <svg viewBox="0 0 200 190" class="w-full h-full drop-shadow-xl overflow-visible">
+          ${topSVG}
+          ${extraStickerSVG}
+
+          <!-- 耳パーツ -->
+          <rect x="42" y="65" width="12" height="28" rx="6" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
+          <rect x="146" y="65" width="12" height="28" rx="6" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
+
+          <!-- 頭部（白丸スクエア） -->
+          <rect x="52" y="38" width="96" height="78" rx="32" fill="#f4f1ea" stroke="#334155" stroke-width="3"/>
+
+          <!-- 顔モニター（黒スクリーン） -->
+          <rect x="63" y="49" width="74" height="56" rx="22" fill="#18181b"/>
+
+          <!-- 表情 -->
+          ${faceSVG}
+
+          <!-- 首 & ボディ -->
+          <rect x="90" y="114" width="20" height="8" rx="3" fill="#334155"/>
+          <rect x="74" y="120" width="52" height="32" rx="14" fill="#f4f1ea" stroke="#334155" stroke-width="3"/>
+          <rect x="82" y="120" width="36" height="10" rx="4" fill="#1e293b"/>
+          ${bodyDecor}
+
+          <!-- 浮遊する両手 -->
+          <g class="chip-hands">
+            <circle cx="52" cy="134" r="12" fill="#f4f1ea" stroke="#334155" stroke-width="2.5"/>
+            <circle cx="46" cy="139" r="4" fill="#1e293b"/>
+            <circle cx="148" cy="134" r="12" fill="#f4f1ea" stroke="#334155" stroke-width="2.5"/>
+            <circle cx="154" cy="139" r="4" fill="#1e293b"/>
+          </g>
+
+          <!-- 足パーツ -->
+          <rect x="76" y="153" width="18" height="22" rx="9" fill="#f4f1ea" stroke="#334155" stroke-width="2.5"/>
+          <path d="M77 169 Q85 175 93 169 L93 173 Q85 177 77 173 Z" fill="#15803d"/>
+          <rect x="106" y="153" width="18" height="22" rx="9" fill="#f4f1ea" stroke="#334155" stroke-width="2.5"/>
+          <path d="M107 169 Q115 175 123 169 L123 173 Q115 177 107 173 Z" fill="#15803d"/>
+        </svg>
+      `;
+    }
+
+    // ==========================================
+    // ちっぷ君クリックふれあいインタラクション
+    // ==========================================
+    function petChipOnTitle() {
+      const poses = ['pet_smile', 'pet_sparkle', 'pet_blush', 'pet_trouble', 'pet_idea'];
+      const quotes = [
+        '「ピピッ！なでてくれてありがとう！早く育成スタートしようよ〜！」',
+        '「わっ、くすぐったいです！頭の双葉がピクピクしちゃいます♪」',
+        '「えへへ…ぼく、立派なロボットになれるかな？」',
+        '「うぅ…ポンコツだけど、7日間精一杯がんばります！」',
+        '「ピコーン！今日もいいことありそうな予感がします！」'
+      ];
+      const idx = Math.floor(Math.random() * poses.length);
+      const el = document.getElementById('title-chip-svg');
+      if (el) {
+        el.innerHTML = renderChipSVG(poses[idx]);
+        el.classList.remove('chip-jump');
+        void el.offsetWidth;
+        el.classList.add('chip-jump');
+      }
+      if (poses[idx] === 'pet_trouble') sfx.petTrouble();
+      else sfx.petHappy();
+      showToast(quotes[idx], 'info');
+    }
+
+    function interactWithChip() {
+      if (state.hp <= 0) return;
+
+      // 現在のステータスに応じた特別リアクション候補＋基本リアクション候補を組み立て
+      const pool = [
+        {
+          pose: 'pet_smile',
+          anim: 'jump',
+          sound: 'happy',
+          speech: '「ピピッ！なでてくれてありがとうございます！バッテリーが満たされる気分です♪」'
+        },
+        {
+          pose: 'pet_blush',
+          anim: 'wiggle',
+          sound: 'happy',
+          speech: '「わわっ！急にさわられると冷却ファンが照れて回っちゃいます…！」'
+        },
+        {
+          pose: 'pet_sparkle',
+          anim: 'jump',
+          sound: 'spark',
+          speech: '「キラキラ〜！今日のぼく、なんだかすごく成長できそうな予感がします！」'
+        },
+        {
+          pose: 'pet_trouble',
+          anim: 'wiggle',
+          sound: 'trouble',
+          speech: '「うーん、7日後の出荷でどんなロボットになるのか、ちょっとドキドキします…」'
+        }
+      ];
+
+      // ステータス連動の個性セリフ＆表情
+      if (state.scrap >= 50) {
+        pool.push({
+          pose: 'pet_trouble',
+          anim: 'wiggle',
+          sound: 'trouble',
+          speech: '「ふぅふぅ…ちょっと演算回路が熱いかも…スリープか冷却ファンで休みたいです〜！」'
+        });
+      }
+      if (state.hp <= 40) {
+        pool.push({
+          pose: 'pet_trouble',
+          anim: 'wiggle',
+          sound: 'trouble',
+          speech: '「ぐぅ…お腹（バッテリー）が減ってきました…体力が0になると鉄くずに…」'
+        });
+      }
+      if (state.coin < 0) {
+        pool.push({
+          pose: 'pet_trouble',
+          anim: 'wiggle',
+          sound: 'trouble',
+          speech: '「ピピピ…コインがマイナスでドキドキするよ〜！ゴミ拾いで稼ぎましょう！」'
+        });
+      }
+      if (state.intelligence >= 40) {
+        pool.push({
+          pose: 'pet_idea',
+          anim: 'jump',
+          sound: 'spark',
+          speech: '「ピコーン！複雑なアルゴリズムも今のぼくなら一瞬で解析できます！」'
+        });
+      }
+      if (state.humor >= 40) {
+        pool.push({
+          pose: 'pet_smile',
+          anim: 'jump',
+          sound: 'happy',
+          speech: '「新しいギャグ思いついたかも！『ロボットが転んでロボッと痛がる』…どうですか！？」'
+        });
+      }
+      if (state.sociality >= 40) {
+        pool.push({
+          pose: 'pet_smile',
+          anim: 'jump',
+          sound: 'happy',
+          speech: '「さっき近所の人にも挨拶できました！みんなと仲良くなるって楽しいですね！」'
+        });
+      }
+      if (state.battery_days > 0) {
+        pool.push({
+          pose: 'pet_sparkle',
+          anim: 'jump',
+          sound: 'spark',
+          speech: `「バッテリー効率化が絶好調です！（残り${state.battery_days}日、消費体力0.8倍ですよ！）」`
+        });
+      }
+
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+
+      // サウンド再生
+      if (chosen.sound === 'trouble') sfx.petTrouble();
+      else if (chosen.sound === 'spark') sfx.petSpark();
+      else sfx.petHappy();
+
+      // セリフ更新＆吹き出しバウンス
+      const speechEl = document.getElementById('chip-speech');
+      const bubbleEl = document.getElementById('speech-bubble');
+      if (speechEl) speechEl.textContent = chosen.speech;
+      if (bubbleEl) {
+        bubbleEl.style.transform = 'scale(1.03)';
+        setTimeout(() => {
+          bubbleEl.style.transform = 'scale(1)';
+        }, 160);
+      }
+
+      // 表情＆アニメーション変更
+      const chipWrap = document.getElementById('main-chip-svg');
+      if (chipWrap) {
+        chipWrap.innerHTML = renderChipSVG('auto', chosen.pose);
+        chipWrap.classList.remove('chip-jump', 'chip-wiggle');
+        void chipWrap.offsetWidth;
+        chipWrap.classList.add(chosen.anim === 'wiggle' ? 'chip-wiggle' : 'chip-jump');
+      }
+
+      // 2.4秒後に通常表情へ戻す
+      if (petResetTimer) clearTimeout(petResetTimer);
+      petResetTimer = setTimeout(() => {
+        const wrap = document.getElementById('main-chip-svg');
+        if (wrap && state.phase !== 'ending') {
+          wrap.innerHTML = renderChipSVG('auto', null);
+        }
+      }, 2400);
+    }
+
+    // ==========================================
+    // トースト & フローティング数値演出
+    // ==========================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const styles = {
+        info: 'bg-[#153b2b] border-emerald-400 text-emerald-100',
+        success: 'bg-emerald-900 border-emerald-300 text-white',
+        warn: 'bg-amber-900 border-amber-400 text-amber-100',
+        error: 'bg-rose-900 border-rose-400 text-rose-100'
+      };
+      toast.className = `px-4 py-2.5 rounded-xl border shadow-xl text-xs sm:text-sm font-bold transition-all duration-300 ${styles[type] || styles.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 2500);
+    }
+
+    function spawnFloatingDeltas(changes) {
+      const container = document.getElementById('floating-deltas');
+      if (!container) return;
+      container.innerHTML = '';
+
+      // フローティング数値も固定順（体力→知識→社会性→ユーモア→ストレス→所持金）にソート
+      const sorted = sortStatChanges(changes);
+      sorted.forEach((c, i) => {
+        const el = document.createElement('div');
+        const sign = c.val >= 0 ? '+' : '';
+        const unit = c.key === 'coin' ? ' coin' : '';
+        const text = `${c.label} ${sign}${c.val}${unit}`;
+        const isPosEffect = c.key === 'scrap' ? c.val < 0 : c.val > 0;
+
+        el.className = `stat-popup px-2.5 py-0.5 rounded-full text-xs font-extrabold font-mono-num shadow-md mb-1 border ${
+          isPosEffect
+            ? 'bg-emerald-950/95 border-emerald-400 text-emerald-300'
+            : 'bg-rose-950/95 border-rose-400 text-rose-300'
+        }`;
+        el.style.animationDelay = `${i * 0.11}s`;
+        el.textContent = text;
+        container.appendChild(el);
+      });
+
+      const chipEl = document.getElementById('main-chip-svg');
+      if (chipEl) {
+        chipEl.classList.remove('chip-jump');
+        void chipEl.offsetWidth;
+        chipEl.classList.add('chip-jump');
+      }
+    }
+
+    // ==========================================
+    // セーブ・ロード・図鑑永続化
+    // ==========================================
+    function getUnlockedEndings() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_ENDINGS);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function unlockEnding(id) {
+      const list = getUnlockedEndings();
+      const isNew = !list.includes(id);
+      if (isNew) {
+        list.push(id);
+        try {
+          localStorage.setItem(STORAGE_KEY_ENDINGS, JSON.stringify(list));
+        } catch (e) {}
+      }
+      updateEncyclopediaCounters();
+      return isNew;
+    }
+
+    function updateEncyclopediaCounters() {
+      const count = getUnlockedEndings().length;
+      const headerEl = document.getElementById('header-ending-count');
+      if (headerEl) headerEl.textContent = `${count}/12`;
+    }
+
+    function saveGame() {
+      sfx.click();
+      try {
+        localStorage.setItem(STORAGE_KEY_SAVE, JSON.stringify(state));
+        showToast('💾 現在の育成データをセーブしました！', 'success');
+        checkSaveExists();
+      } catch (e) {
+        showToast('セーブに失敗しました', 'error');
+      }
+    }
+
+    function loadGame() {
+      sfx.click();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_SAVE);
+        if (!raw) {
+          showToast('セーブデータが見つかりません', 'warn');
+          return;
+        }
+        state = JSON.parse(raw);
+        switchScreen('game');
+        updateAllUI();
+        showToast(`📂 ${state.day}日目のデータをロードしました！`, 'success');
+      } catch (e) {
+        showToast('ロードに失敗しました', 'error');
+      }
+    }
+
+    function checkSaveExists() {
+      const hasSave = !!localStorage.getItem(STORAGE_KEY_SAVE);
+      const continueBtn = document.getElementById('title-continue-btn');
+      if (continueBtn) {
+        continueBtn.classList.toggle('hidden', !hasSave);
+      }
+    }
+
+    // ==========================================
+    // 画面遷移 & 初期化
+    // ==========================================
+    function switchScreen(name) {
+      ['title', 'game', 'ending'].forEach(s => {
+        document.getElementById(`screen-${s}`).classList.add('hidden');
+      });
+      document.getElementById(`screen-${name}`).classList.remove('hidden');
+
+      const saveBtn = document.getElementById('btn-save');
+      if (saveBtn) {
+        saveBtn.classList.toggle('hidden', name !== 'game');
+      }
+    }
+
+    function returnToTitle() {
+      sfx.click();
+      checkSaveExists();
+      switchScreen('title');
+    }
+
+    function startNewGame() {
+      sfx.action();
+      state = {
+        day: 1,
+        hp: 100,
+        max_hp: 100,
+        intelligence: 0,
+        sociality: 10,
+        humor: 0,
+        scrap: 0,
+        coin: 300,
+        battery_days: 0,
+        phase: 'morning',
+        bonus_command: rollBonusCommand(),
+        lastActionResult: null,
+        currentEvent: null
+      };
+      switchScreen('game');
+      updateAllUI('「ピピッ！ちっぷ君、起動しました！7日間よろしくお願いします！」');
+    }
+
+    function rollBonusCommand() {
+      if (Math.random() < 0.10) {
+        const cmds = ['お勉強', 'お笑い番組', 'ゴミ拾い', 'スリープ'];
+        return cmds[Math.floor(Math.random() * cmds.length)];
+      }
+      return null;
+    }
+
+    // ==========================================
+    // ステータス・将来予報・ちっぷ君UI更新
+    // ==========================================
+    function updateAllUI(customSpeech = null, actionPose = null) {
+      // 1. 日数ステッパー
+      const stepper = document.getElementById('day-stepper');
+      stepper.innerHTML = '';
+      for (let d = 1; d <= 7; d++) {
+        const isCurrent = d === state.day;
+        const isDone = d < state.day;
+        const badge = document.createElement('div');
+        badge.className = `w-7 h-7 sm:w-8 sm:h-8 rounded-xl font-pixel text-xs sm:text-sm font-bold flex items-center justify-center border transition-all ${
+          isCurrent
+            ? 'bg-emerald-400 text-[#091f16] border-emerald-200 scale-110 shadow-md'
+            : isDone
+            ? 'bg-emerald-900/70 text-emerald-300 border-emerald-600'
+            : 'bg-[#0e2a1e] text-emerald-600 border-emerald-800'
+        }`;
+        badge.textContent = `${d}日`;
+        stepper.appendChild(badge);
+      }
+
+      // 2. バッテリー効率化バッジ
+      const batBadge = document.getElementById('battery-badge');
+      if (state.battery_days > 0) {
+        batBadge.classList.remove('hidden');
+        document.getElementById('battery-badge-text').textContent = `バッテリー効率化中 (残り${state.battery_days}日: 消費体力0.8倍)`;
+      } else {
+        batBadge.classList.add('hidden');
+      }
+
+      // 3. ステータス6項目（1.体力 → 2.知識 → 3.社会性 → 4.ユーモア → 5.ストレス → 6.所持金）
+      const hpText = document.getElementById('stat-hp-text');
+      const barHp = document.getElementById('bar-hp');
+      hpText.textContent = `${state.hp} / ${state.max_hp}`;
+      const hpPct = Math.max(0, Math.min(100, (state.hp / state.max_hp) * 100));
+      barHp.style.width = `${hpPct}%`;
+      if (state.hp <= 30) {
+        hpText.className = 'font-mono-num font-bold text-rose-400';
+        barHp.className = 'h-full bg-rose-500 transition-all duration-500 rounded-full';
+      } else {
+        hpText.className = 'font-mono-num font-bold text-emerald-300';
+        barHp.className = 'h-full bg-emerald-400 transition-all duration-500 rounded-full';
+      }
+
+      document.getElementById('stat-int-text').textContent = state.intelligence;
+      document.getElementById('bar-int').style.width = `${Math.max(4, Math.min(100, state.intelligence))}%`;
+
+      document.getElementById('stat-soc-text').textContent = state.sociality;
+      document.getElementById('bar-soc').style.width = `${Math.max(4, Math.min(100, state.sociality))}%`;
+
+      document.getElementById('stat-hum-text').textContent = state.humor;
+      document.getElementById('bar-hum').style.width = `${Math.max(4, Math.min(100, state.humor))}%`;
+
+      const scrapText = document.getElementById('stat-scrap-text');
+      const labelScrap = document.getElementById('label-scrap');
+      scrapText.textContent = state.scrap;
+      document.getElementById('bar-scrap').style.width = `${Math.max(0, Math.min(100, state.scrap))}%`;
+      if (state.scrap >= 60) {
+        scrapText.className = 'font-mono-num font-bold text-rose-400';
+        labelScrap.className = 'text-rose-400 font-bold';
+      } else {
+        scrapText.className = 'font-mono-num font-bold text-slate-200';
+        labelScrap.className = 'text-slate-200';
+      }
+
+      const coinEl = document.getElementById('stat-coin');
+      coinEl.textContent = `${state.coin} coin`;
+      if (state.coin < 0) {
+        coinEl.className = 'font-mono-num text-base sm:text-lg font-extrabold text-rose-400';
+      } else {
+        coinEl.className = 'font-mono-num text-base sm:text-lg font-extrabold text-amber-300';
+      }
+
+      // 4. 将来予報（性格の傾向）判定（kojinn.py準拠）
+      const predictions = [];
+      if (state.coin < 0) {
+        predictions.push('<span class="text-rose-400 font-bold">家計がピンチ：</span>現在、教育費による借金が発生しています。返済しないと大変なことに...。');
+      }
+      if (state.intelligence < 0) {
+        predictions.push('<span class="text-amber-300 font-bold">おバカな傾向：</span>このまま育つと、いたずら好きで愛される「お茶目ロボ」になりそうです。');
+      }
+      if (state.sociality < 0) {
+        predictions.push('<span class="text-pink-300 font-bold">一匹狼の兆候：</span>今は自分の世界を大事にしたい時期。将来は「自由奔放なニートロボ」の素質アリ。');
+      }
+      if (state.humor < 0) {
+        predictions.push('<span class="text-sky-300 font-bold">超・真面目な理論派：</span>冗談が通じない「歩く正論マシン」への道を歩み始めています。');
+      }
+      if (state.scrap < 0) {
+        predictions.push('<span class="text-emerald-200 font-bold">悟りを開きかけ：</span>雑念が消えつつあります。将来は「街の守り神」として祀られるかもしれません。');
+      }
+
+      const forecastBox = document.getElementById('forecast-box');
+      const forecastList = document.getElementById('forecast-list');
+      if (predictions.length > 0) {
+        forecastBox.classList.remove('hidden');
+        forecastList.innerHTML = predictions.map(p => `<li>• ${p}</li>`).join('');
+      } else {
+        forecastBox.classList.add('hidden');
+      }
+
+      // 5. ちっぷ君ステージのラベル・表情・セリフ更新
+      const phaseNames = {
+        morning: `${state.day}日目 の朝`,
+        event: `${state.day}日目 の夜（イベント）`,
+        event_choice: `${state.day}日目 の夜（選択イベント）`,
+        shop: `${state.day}日目 の夜（パーツショップ）`
+      };
+      document.getElementById('stage-day-label').textContent = phaseNames[state.phase] || `${state.day}日目`;
+
+      const chipWrap = document.getElementById('main-chip-svg');
+      chipWrap.innerHTML = renderChipSVG('auto', actionPose);
+      if (state.scrap >= 60) {
+        chipWrap.classList.remove('chip-float');
+        chipWrap.classList.add('chip-stress');
+      } else {
+        chipWrap.classList.remove('chip-stress');
+        chipWrap.classList.add('chip-float');
+      }
+
+      const moodTag = document.getElementById('chip-mood-tag');
+      let defaultSpeech = '「ピピッ！今日はどんなコマンドを実行しますか？」';
+      if (state.scrap >= 60) {
+        moodTag.textContent = '状態：オーバーヒート寸前！';
+        moodTag.className = 'px-2.5 py-0.5 rounded-full bg-rose-950 text-rose-300 text-xs font-bold border border-rose-500';
+        defaultSpeech = '「ギギギ…システム熱が危険水準です！冷却かスリープを…！」';
+      } else if (state.hp <= 30) {
+        moodTag.textContent = '状態：バッテリー低下';
+        moodTag.className = 'px-2.5 py-0.5 rounded-full bg-amber-950 text-amber-300 text-xs font-bold border border-amber-500';
+        defaultSpeech = '「ふらふら…体力が残りわずかです。無理すると鉄くずに…」';
+      } else if (state.coin < 0) {
+        moodTag.textContent = '状態：借金警報';
+        moodTag.className = 'px-2.5 py-0.5 rounded-full bg-rose-950 text-rose-300 text-xs font-bold border border-rose-500';
+        defaultSpeech = '「ピピ…お財布がマイナスです！ゴミ拾いで稼ぎましょう！」';
+      } else {
+        moodTag.textContent = '状態：システム良好';
+        moodTag.className = 'px-2.5 py-0.5 rounded-full bg-[#0e2a1e] text-emerald-300/90 text-xs font-bold border border-emerald-700';
+      }
+
+      if (customSpeech) {
+        document.getElementById('chip-speech').textContent = customSpeech;
+      } else if (state.phase === 'morning') {
+        document.getElementById('chip-speech').textContent = defaultSpeech;
+      }
+
+      // 6. 右側フェーズUIのレンダリング
+      renderPhasePanel();
+    }
+
+    // ==========================================
+    // 右側フェーズパネル描画
+    // ==========================================
+    function renderPhasePanel() {
+      const container = document.getElementById('phase-container');
+
+      // --- フェーズ1：朝のコマンド選択 ---
+      if (state.phase === 'morning') {
+        const costRate = state.battery_days > 0 ? 0.8 : 1.0;
+
+        // すべてのコマンドの変動リストを「1.体力 → 2.知識 → 3.社会性 → 4.ユーモア → 5.ストレス → 6.所持金」の順で定義
+        const actions = [
+          {
+            id: 'study',
+            name: 'お勉強',
+            icon: '📘',
+            desc: '参考書データを読み込み演算能力を鍛えます。',
+            changes: sortStatChanges([
+              { key: 'hp', label: '体力', val: -Math.floor(25 * costRate) },
+              { key: 'int', label: '知識', val: Math.floor(30 * (state.bonus_command === 'お勉強' ? 1.5 : 1.0)) },
+              { key: 'hum', label: 'ユーモア', val: -10 },
+              { key: 'scrap', label: 'ストレス', val: 15 }
+            ])
+          },
+          {
+            id: 'comedy',
+            name: 'お笑い番組',
+            icon: '🎭',
+            desc: '配信サービスでお笑い番組を見てセンスを磨きます。',
+            changes: sortStatChanges([
+              { key: 'int', label: '知識', val: -10 },
+              { key: 'hum', label: 'ユーモア', val: Math.floor(30 * (state.bonus_command === 'お笑い番組' ? 1.5 : 1.0)) },
+              { key: 'scrap', label: 'ストレス', val: -20 },
+              { key: 'coin', label: '所持金', val: -50 }
+            ])
+          },
+          {
+            id: 'trash',
+            name: 'ゴミ拾い',
+            icon: '🧹',
+            desc: '街のボランティア清掃をしてお小遣いを稼ぎます。',
+            changes: sortStatChanges([
+              { key: 'hp', label: '体力', val: -Math.floor(20 * costRate) },
+              { key: 'soc', label: '社会性', val: Math.floor(25 * (state.bonus_command === 'ゴミ拾い' ? 1.5 : 1.0)) },
+              { key: 'coin', label: '所持金', val: 25 }
+            ])
+          },
+          {
+            id: 'comedy',
+            name: 'お笑い番組',
+            icon: '🎭',
+            desc: '配信サービスでお笑い番組を見てセンスを磨きます。',
+            changes: sortStatChanges([
+              { key: 'int', label: '知識', val: -15 },
+              { key: 'hum', label: 'ユーモア', val: Math.floor(30 * (state.bonus_command === 'お笑い番組' ? 1.5 : 1.0)) },
+              { key: 'scrap', label: 'ストレス', val: -20 },
+              { key: 'coin', label: '所持金', val: -50 }
+            ])
+          },
+          {
+            id: 'trash',
+            name: 'ゴミ拾い',
+            icon: '🧹',
+            desc: '街のボランティア清掃をしてお小遣いを稼ぎます。',
+            changes: sortStatChanges([
+              { key: 'hp', label: '体力', val: -Math.floor(20 * costRate) },
+              { key: 'soc', label: '社会性', val: Math.floor(25 * (state.bonus_command === 'ゴミ拾い' ? 1.5 : 1.0)) },
+              { key: 'coin', label: '所持金', val: 100 }
+            ])
+          },
+          {
+            id: 'sleep',
+            name: 'スリープ',
+            icon: '💤',
+            desc: '省電力モードでしっかり休んで体力を回復します。',
+            changes: sortStatChanges([
+              { key: 'hp', label: '体力', val: Math.floor(80 * (state.bonus_command === 'スリープ' ? 1.5 : 1.0)) },
+              { key: 'scrap', label: 'ストレス', val: -30 }
+            ])
+          }
+        ];
+
+        const bonusBanner = state.bonus_command
+          ? `<div class="mb-4 px-4 py-2.5 rounded-2xl bg-amber-400/20 border border-amber-400 text-amber-200 text-xs sm:text-sm font-black flex items-center gap-2 bonus-glow">
+              <span class="text-lg">★</span>
+              <span>【注目！】本日『${state.bonus_command}』を実行すると、上昇値（または回復量）が1.5倍になります！</span>
+            </div>`
+          : `<div class="mb-4 px-4 py-2 rounded-2xl bg-[#0e2a1e] border border-emerald-800 text-emerald-300/75 text-xs">
+              （本日の注目ボーナスレッスンはありません）
+            </div>`;
+
+        container.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h2 class="text-lg sm:text-xl font-black text-[#f4f1ea] flex items-center gap-2">
+                <span>☀️</span> ${state.day}日目：今日何をする？
+              </h2>
+              <span class="text-xs font-bold text-emerald-300 font-mono-num">STEP 1 / 3</span>
+            </div>
+            ${bonusBanner}
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              ${actions.map(act => {
+                const isBonus = state.bonus_command === act.name;
+                return `
+                  <button onclick="executeAction('${act.id}')" class="btn-game text-left p-4 rounded-2xl border-2 transition-all relative flex flex-col justify-between ${
+                    isBonus
+                      ? 'bg-gradient-to-br from-[#23543f] to-[#1a4332] border-amber-400 bonus-glow'
+                      : 'bg-[#1a4634] hover:bg-[#225842] border-emerald-600/70 hover:border-emerald-400'
+                  }">
+                    ${isBonus ? `<span class="absolute -top-2.5 right-3 px-2.5 py-0.5 rounded-full bg-amber-400 text-[#0e2a1e] text-[11px] font-black shadow">★ 効果1.5倍！</span>` : ''}
+                    <div>
+                      <div class="flex items-center gap-2.5 mb-1.5">
+                        <span class="text-2xl">${act.icon}</span>
+                        <span class="text-base sm:text-lg font-black text-[#f4f1ea]">${act.name}</span>
+                      </div>
+                      <p class="text-xs text-emerald-100/85 mb-3 leading-relaxed">${act.desc}</p>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${act.changes.map(c => formatStatBadgeHTML(c)).join('')}
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-emerald-700/60 text-xs text-emerald-300/80 flex items-center justify-between">
+            <span>※ 増減表示はステータス順（体力→知識→社会性→ユーモア→ストレス→所持金）です。</span>
+          </div>
+        `;
+      }
+
+      // --- フェーズ2：1日の終わりのランダムイベント ---
+      else if (state.phase === 'event' || state.phase === 'event_choice') {
+        const ev = state.currentEvent;
+        let bodyHTML = '';
+
+        if (state.phase === 'event_choice') {
+          const opt1Changes = sortStatChanges([
+            { key: 'soc', label: '社会性', val: 50 },
+            { key: 'coin', label: '所持金', val: 200 }
+          ]);
+          const opt2Changes = sortStatChanges([
+            { key: 'max_hp', label: '最大体力', val: 50 },
+            { key: 'hp', label: '体力', val: 50 },
+            { key: 'scrap', label: 'ストレス', val: 80 },
+            { key: 'coin', label: '所持金', val: 400 }
+          ]);
+
+          bodyHTML = `
+            <div class="space-y-3">
+              <div class="bg-[#0e2a1e] border border-emerald-700/70 rounded-2xl p-3.5">
+                <div class="text-xs font-bold text-emerald-300 mb-1">▶ 昼間の行動結果</div>
+                <p class="text-xs sm:text-sm font-bold text-[#f4f1ea]">${state.lastActionResult}</p>
+              </div>
+
+              <div class="bg-[#0e2a1e] border-2 border-amber-400/70 rounded-2xl p-4 sm:p-5">
+                <div class="inline-block px-3 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-xs font-black mb-2">
+                  ⚡ 選択イベント発生！
+                </div>
+                <h3 class="text-lg sm:text-xl font-black text-amber-300 mb-2">『黄金のネジを拾う』</h3>
+                <p class="text-sm text-emerald-50 leading-relaxed mb-4">
+                  ちっぷ君がピカピカに光る「黄金のネジ」を拾いました。どうしますか？
+                </p>
+                <div class="grid grid-cols-1 gap-3">
+                  <button onclick="resolveGoldenScrew(1)" class="btn-game text-left p-4 rounded-2xl bg-[#1a4634] hover:bg-[#225842] border border-emerald-400/60">
+                    <div class="font-black text-emerald-200 text-sm sm:text-base mb-2">1. 交番に届ける</div>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${opt1Changes.map(c => formatStatBadgeHTML(c)).join('')}
+                    </div>
+                  </button>
+                  <button onclick="resolveGoldenScrew(2)" class="btn-game text-left p-4 rounded-2xl bg-[#2a1c28] hover:bg-[#382335] border border-pink-400/60">
+                    <div class="font-black text-pink-200 text-sm sm:text-base mb-2">2. 自分の体へ移植する（ネコババ）</div>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${opt2Changes.map(c => formatStatBadgeHTML(c)).join('')}
+                    </div>
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        } else {
+          const badgesHTML = ev.changes && ev.changes.length > 0
+            ? `<div class="flex flex-wrap gap-1.5 mt-2">${sortStatChanges(ev.changes).map(c => formatStatBadgeHTML(c)).join('')}</div>`
+            : '';
+
+          bodyHTML = `
+            <div class="space-y-4">
+              <div class="bg-[#0e2a1e] border border-emerald-700/70 rounded-2xl p-4">
+                <div class="text-xs font-bold text-emerald-300 mb-1">▶ 昼間の行動結果</div>
+                <p class="text-sm font-bold text-[#f4f1ea]">${state.lastActionResult}</p>
+              </div>
+
+              <div class="bg-[#0e2a1e] border-2 ${ev.isGood ? 'border-sky-400/70' : 'border-pink-500/70'} rounded-2xl p-5 shadow-lg">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="px-3 py-0.5 rounded-full text-xs font-black ${
+                    ev.isGood ? 'bg-sky-500/20 text-sky-300' : 'bg-pink-500/20 text-pink-300'
+                  }">
+                    🌙 1日の終わりのランダムイベント
+                  </span>
+                </div>
+                <h3 class="text-lg sm:text-xl font-black ${ev.isGood ? 'text-sky-300' : 'text-pink-300'} mb-2">
+                  ${ev.title}
+                </h3>
+                <p class="text-sm text-emerald-50 leading-relaxed mb-3">
+                  ${ev.desc}
+                </p>
+                <div class="text-xs sm:text-sm font-extrabold ${ev.isGood ? 'text-emerald-300' : 'text-rose-300'}">
+                  ${ev.effectText}
+                </div>
+                ${badgesHTML}
+              </div>
+            </div>
+          `;
+        }
+
+        const nextBtnHTML = state.phase === 'event'
+          ? `<button onclick="proceedToShop()" class="btn-game w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 hover:to-yellow-300 text-[#0e2a1e] font-black text-base shadow-lg flex items-center justify-center gap-2">
+              <span>🏪</span>
+              <span>パーツショップ「ジャンク天国」へ進む</span>
+            </button>`
+          : '';
+
+        container.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-lg sm:text-xl font-black text-[#f4f1ea] flex items-center gap-2">
+                <span>🌙</span> ${state.day}日目の出来事
+              </h2>
+              <span class="text-xs font-bold text-emerald-300 font-mono-num">STEP 2 / 3</span>
+            </div>
+            ${bodyHTML}
+          </div>
+          <div class="mt-4">
+            ${nextBtnHTML}
+          </div>
+        `;
+      }
+
+      // --- フェーズ3：パーツショップ「ジャンク天国」 ---
+      else if (state.phase === 'shop') {
+        const isFinalDay = state.day >= 7;
+        const finishBtnLabel = isFinalDay
+          ? '運命の出荷（結果発表）へ進む！ 🚚✨'
+          : `お店を出て ${state.day + 1}日目 の朝へ進む ☀️`;
+
+        container.innerHTML = `
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <h2 class="text-lg sm:text-xl font-black text-amber-300 flex items-center gap-2">
+                <span>🏪</span> パーツショップ「ジャンク天国」
+              </h2>
+              <span class="text-xs font-bold text-emerald-300 font-mono-num">STEP 3 / 3（任意立ち寄り）</span>
+            </div>
+            <p class="text-xs sm:text-sm text-emerald-100/85 mb-4">
+              所持金を使ってちっぷ君を強化できます（何度でも購入可能）。買い物が終わったら下のボタンで1日を終了します。
+            </p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              ${SHOP_ITEMS.map(item => {
+                const canAfford = state.coin >= item.price;
+                const sortedBadges = sortStatChanges(item.changes).map(c => formatStatBadgeHTML(c)).join('');
+                return `
+                  <div class="p-3.5 rounded-2xl bg-[#1a4634] border border-emerald-600/70 flex items-center justify-between gap-2">
+                    <div class="flex items-start gap-2.5">
+                      <span class="text-2xl mt-0.5">${item.icon}</span>
+                      <div>
+                        <div class="font-black text-sm text-[#f4f1ea] mb-1">${item.name}</div>
+                        <div class="flex flex-wrap gap-1">${sortedBadges}</div>
+                      </div>
+                    </div>
+                    <button
+                      onclick="buyShopItem('${item.id}')"
+                      ${canAfford ? '' : 'disabled'}
+                      class="btn-game px-3 py-2 rounded-xl font-mono-num text-xs font-extrabold whitespace-nowrap ${
+                        canAfford
+                          ? 'bg-amber-400 hover:bg-amber-300 text-[#0e2a1e] shadow'
+                          : 'bg-emerald-950 text-emerald-700 border border-emerald-800 cursor-not-allowed'
+                      }"
+                    >
+                      ${item.price} coin
+                    </button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="mt-5 pt-4 border-t border-emerald-700/70">
+            <button onclick="finishDay()" class="btn-game w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-[#091f16] font-black text-base shadow-lg">
+              ${finishBtnLabel}
+            </button>
+          </div>
+        `;
+      }
+    }
+
+    // ==========================================
+    // ゲームロジック実行関数（kojinn.py完全再現）
+    // ==========================================
+    function executeAction(actionId) {
+      const costRate = state.battery_days > 0 ? 0.8 : 1.0;
+      let speech = '';
+      let pose = actionId;
+      let changes = [];
+
+      if (actionId === 'study') {
+        const rate = state.bonus_command === 'お勉強' ? 1.5 : 1.0;
+        const gain = Math.floor(30 * rate);
+        const cost = Math.floor(25 * costRate);
+        state.hp -= cost;
+        state.intelligence += gain;
+        state.humor -= 10;
+        state.scrap += 15;
+        changes = sortStatChanges([
+          { key: 'hp', label: '体力', val: -cost },
+          { key: 'int', label: '知識', val: gain },
+          { key: 'hum', label: 'ユーモア', val: -10 },
+          { key: 'scrap', label: 'ストレス', val: 15 }
+        ]);
+        state.lastActionResult = `ちっぷ君はお勉強をしました！（${formatStatTextLine(changes)}）`;
+        speech = '「なるほど…論理回路が研ぎ澄まされていきます…！」';
+      } else if (actionId === 'comedy') {
+        const rate = state.bonus_command === 'お笑い番組' ? 1.5 : 1.0;
+        const gain = Math.floor(30 * rate);
+        state.intelligence -= 10;
+        state.humor += gain;
+        state.scrap -= 20;
+        state.coin -= 50;
+        changes = sortStatChanges([
+          { key: 'int', label: '知識', val: -10 },
+          { key: 'hum', label: 'ユーモア', val: gain },
+          { key: 'scrap', label: 'ストレス', val: -20 },
+          { key: 'coin', label: '所持金', val: -50 }
+        ]);
+        state.lastActionResult = `ちっぷ君はお笑い番組を鑑賞しました！（${formatStatTextLine(changes)}）`;
+        speech = '「ワハハハ！このボケとツッコミ、最高にメモリを刺激します！」';
+      } else if (actionId === 'trash') {
+        const rate = state.bonus_command === 'ゴミ拾い' ? 1.5 : 1.0;
+        const gain = Math.floor(25 * rate);
+        const cost = Math.floor(20 * costRate);
+        state.hp -= cost;
+        state.sociality += gain;
+        state.coin += 25;
+        changes = sortStatChanges([
+          { key: 'hp', label: '体力', val: -cost },
+          { key: 'soc', label: '社会性', val: gain },
+          { key: 'coin', label: '所持金', val: 25 }
+        ]);
+        state.lastActionResult = `ちっぷ君はゴミ拾いをしました！（${formatStatTextLine(changes)}）`;
+        speech = '「街がピカピカになると、チップの心も晴れやかです！」';
+      } else if (actionId === 'sleep') {
+        const rate = state.bonus_command === 'スリープ' ? 1.5 : 1.0;
+        const gain = Math.floor(80 * rate);
+        const before = state.hp;
+        state.hp = Math.min(state.max_hp, state.hp + gain);
+        state.scrap -= 30;
+        changes = sortStatChanges([
+          { key: 'hp', label: '体力', val: gain },
+          { key: 'scrap', label: 'ストレス', val: -30 }
+        ]);
+        const visualChanges = sortStatChanges([
+          { key: 'hp', label: '体力', val: state.hp - before },
+          { key: 'scrap', label: 'ストレス', val: -30 }
+        ]);
+        state.lastActionResult = `ちっぷ君はスリープモードで休止しました。（${formatStatTextLine(changes)}）`;
+        speech = '「Zzz…システム冷却とバッテリー充電が完了しました！」';
+        changes = visualChanges;
+      }
+
+      sfx.action();
+      spawnFloatingDeltas(changes);
+
+      if (state.hp <= 0) {
+        state.hp = 0;
+        updateAllUI(speech, pose);
+        setTimeout(() => triggerEnding(), 800);
+        return;
+      }
+
+      triggerRandomEvent(speech, pose);
+    }
+
+    function triggerRandomEvent(prevSpeech, prevPose) {
+      const eventId = Math.floor(Math.random() * 11) + 1;
+
+      if (eventId === 9) {
+        state.phase = 'event_choice';
+        state.currentEvent = {
+          id: 9,
+          title: '『黄金のネジを拾う』',
+          isGood: true
+        };
+        sfx.goodEvent();
+        updateAllUI('「ピピッ！？道端にピカピカの黄金のネジが落ちています！」', prevPose);
+        return;
+      }
+
+      let evObj = null;
+      let evChanges = [];
+
+      switch (eventId) {
+        case 1:
+          state.max_hp += 20;
+          state.hp = Math.min(state.max_hp, state.hp + 20);
+          evChanges = sortStatChanges([
+            { key: 'max_hp', label: '最大体力', val: 20 },
+            { key: 'hp', label: '体力', val: 20 }
+          ]);
+          evObj = {
+            title: '『高性能CPUの発見』',
+            desc: 'ちっぷ君が道端で高性能CPUを拾いました！',
+            effectText: `-> ${formatStatTextLine(evChanges)}`,
+            changes: evChanges,
+            isGood: true
+          };
+          sfx.goodEvent();
+          break;
+        case 2:
+          state.battery_days = 3;
+          evObj = {
+            title: '『バッテリー効率化』',
+            desc: 'システム調整によりバッテリーの充放電効率が向上しました！',
+            effectText: '-> これから3日間、行動による消費体力が0.8倍になります。',
+            changes: [],
+            isGood: true
+          };
+          sfx.goodEvent();
+          break;
+        case 3:
+          state.scrap -= 20;
+          evChanges = sortStatChanges([
+            { key: 'scrap', label: 'ストレス', val: -20 }
+          ]);
+          evObj = {
+            title: '『みんなの応援』',
+            desc: '近所の人たちから「いつも頑張ってるね」と応援されました。',
+            effectText: `-> ${formatStatTextLine(evChanges)}`,
+            changes: evChanges,
+            isGood: true
+          };
+          sfx.goodEvent();
+          break;
+        case 4:
+          state.intelligence += 5;
+          state.humor += 20;
+          evChanges = sortStatChanges([
+            { key: 'int', label: '知識', val: 5 },
+            { key: 'hum', label: 'ユーモア', val: 20 }
+          ]);
+          evObj = {
+            title: '『ひらめき回路』',
+            desc: 'ちっぷ君の脳内でユーモアのひらめきが走りました！',
+            effectText: `-> ${formatStatTextLine(evChanges)}`,
+            changes: evChanges,
+            isGood: true
+          };
+          sfx.goodEvent();
+          break;
+        case 5:
+          state.intelligence -= 10;
+          state.sociality -= 10;
+          state.humor -= 10;
+          evChanges = sortStatChanges([
+            { key: 'int', label: '知識', val: -10 },
+            { key: 'soc', label: '社会性', val: -10 },
+            { key: 'hum', label: 'ユーモア', val: -10 }
+          ]);
+          evObj = {
+            title: '『システムバグの発生』',
+            desc: '軽微な演算システムエラーを検出しました。頭が少しぼんやりします。',
+            effectText: `-> ${formatStatTextLine(evChanges)}`,
+            changes: evChanges,
+            isGood: false
+          };
+          sfx.badEvent();
+          break;
+        case 6:
+          state.intelligence += 5;
+          state.scrap += 10;
+          evChanges = sortStatChanges([
+            { key: 'int', label: '知識', val: 5 },
+            { key: 'scrap', label: 'ストレス', val: 10 }
+          ]);
+          evObj = {
+            title: '『関節のサビ発生』',
+            desc: '少し雨に濡れて関節が錆びてしまい、休んでも疲れが取れにくそうです。',
+            effectText: `-> ${formatStatTextLine(evChanges)}`,
+            changes: evChanges,
+            isGood: false
+          };
+          sfx.badEvent();
+          break;
+        case 7:
+          state.scrap += 30;
+          evChanges = sortStatChanges([
+            { key: 'scrap', label: 'ストレス', val: 30 }
+          ]);
+          evObj = {
+            title: '『他人の視線が気になる』',
+            desc: '自意識過剰になり、周囲の目が気になります。',
+            effectText: `-> ${formatStatTextLine(evChanges)}`,
+            changes: evChanges,
+            isGood: false
+          };
+          sfx.badEvent();
+          break;
+        case 8:
+          state.sociality -= 10;
+          state.humor -= 20;
+          evChanges = sortStatChanges([
+            { key: 'soc', label: '社会性', val: -10 },
+            { key: 'hum', label: 'ユーモア', val: -20 }
+          ]);
+          evObj = {
+            title: '『笑いのツボのズレ』',
+            desc: 'ユーモアの判定基準にバグが生じ、面白いものの意味が分からなくなりました。',
+            effectText: `-> ${formatStatTextLine(evChanges)}`,
+            changes: evChanges,
+            isGood: false
+          };
+          sfx.badEvent();
+          break;
+        case 10:
+          state.humor += 80;
+          evChanges = sortStatChanges([
+            { key: 'hum', label: 'ユーモア', val: 80 }
+          ]);
+          evObj = {
+            title: '『宇宙 of ギャグ電波の受信』',
+            desc: 'ビビビッ！ちっぷ君のアンテナが未知の宇宙電波をキャッチ！',
+            effectText: '-> ちっぷ君のセンスが激しく揺さぶられ、ユーモアが一気に【+80】されました。',
+            changes: evChanges,
+            isGood: true
+          };
+          sfx.goodEvent();
+          break;
+        case 11:
+          state.intelligence -= 20;
+          state.sociality -= 20;
+          evChanges = sortStatChanges([
+            { key: 'int', label: '知識', val: -20 },
+            { key: 'soc', label: '社会性', val: -20 }
+          ]);
+          evObj = {
+            title: '『悪い知り合い』',
+            desc: 'ちっぷ君に悪い知り合いができてしまいました。良からぬことを教え込まれています。',
+            effectText: `-> ${formatStatTextLine(evChanges)}`,
+            changes: evChanges,
+            isGood: false
+          };
+          sfx.badEvent();
+          break;
+      }
+
+      state.currentEvent = evObj;
+      state.phase = 'event';
+
+      if (state.battery_days > 0) {
+        state.battery_days -= 1;
+      }
+
+      if (evChanges.length > 0) {
+        setTimeout(() => spawnFloatingDeltas(evChanges), 350);
+      }
+      updateAllUI(prevSpeech, prevPose);
+
+      if (state.hp <= 0) {
+        state.hp = 0;
+        setTimeout(() => triggerEnding(), 900);
+      }
+    }
+
+    function resolveGoldenScrew(choice) {
+      let evObj = null;
+      let evChanges = [];
+      let speech = '';
+
+      if (choice === 1) {
+        state.sociality += 50;
+        state.coin += 200;
+        evChanges = sortStatChanges([
+          { key: 'soc', label: '社会性', val: 50 },
+          { key: 'coin', label: '所持金', val: 200 }
+        ]);
+        evObj = {
+          title: '『黄金のネジを拾う』→ 交番に届けた！',
+          desc: 'ちっぷ君は真面目にネジを届けました。社会的な評価とお礼の報奨金を得ました！',
+          effectText: `-> ${formatStatTextLine(evChanges)}`,
+          changes: evChanges,
+          isGood: true
+        };
+        speech = '「お巡りさんに褒められました！正しいことをすると気持ちいいです！」';
+        sfx.goodEvent();
+      } else {
+        state.max_hp += 50;
+        state.hp += 50;
+        state.scrap += 80;
+        state.coin += 400;
+        evChanges = sortStatChanges([
+          { key: 'max_hp', label: '最大体力', val: 50 },
+          { key: 'hp', label: '体力', val: 50 },
+          { key: 'scrap', label: 'ストレス', val: 80 },
+          { key: 'coin', label: '所持金', val: 400 }
+        ]);
+        evObj = {
+          title: '『黄金のネジを拾う』→ 自分の体へ移植した！',
+          desc: 'ちっぷ君はネジをこっそりポケットにしまいました。罪悪感でシステム熱が上がっています...',
+          effectText: `-> ${formatStatTextLine(evChanges)}`,
+          changes: evChanges,
+          isGood: false
+        };
+        speech = '「ギギ…パワーは漲りますが、良心回路が激しく発熱しています…！」';
+        sfx.badEvent();
+      }
+
+      if (state.battery_days > 0) {
+        state.battery_days -= 1;
+      }
+
+      state.currentEvent = evObj;
+      state.phase = 'event';
+      spawnFloatingDeltas(evChanges);
+      updateAllUI(speech);
+    }
+
+    function proceedToShop() {
+      sfx.click();
+      state.phase = 'shop';
+      updateAllUI('「ジャンク天国に到着しました！何かパーツを買いますか？」');
+    }
+
+    function buyShopItem(itemId) {
+      const item = SHOP_ITEMS.find(i => i.id === itemId);
+      if (!item) return;
+      if (state.coin < item.price) {
+        showToast('コインが足りません', 'error');
+        return;
+      }
+      state.coin -= item.price;
+      const changes = item.apply();
+      sfx.coin();
+      spawnFloatingDeltas(changes);
+      showToast(`🛒 ${item.msg}`, 'success');
+      updateAllUI(`「${item.msg}」`);
+    }
+
+    function finishDay() {
+      sfx.click();
+      if (state.day >= 7) {
+        triggerEnding();
+      } else {
+        state.day += 1;
+        state.phase = 'morning';
+        state.bonus_command = rollBonusCommand();
+        state.lastActionResult = null;
+        state.currentEvent = null;
+        updateAllUI(`「おはようございます！${state.day}日目の朝です！」`);
+      }
+    }
+
+    // ==========================================
+    // エンディング判定 & 図鑑表示（kojinn.py完全一致）
+    // ==========================================
+    function evaluateEnding() {
+      const { hp, intelligence, sociality, humor, scrap, coin } = state;
+
+      if (hp <= 0) return ENDINGS_DATA.find(e => e.id === 'scrap_metal');
+      if (scrap >= 80) return ENDINGS_DATA.find(e => e.id === 'destroy_robo');
+      if (coin < 0) return ENDINGS_DATA.find(e => e.id === 'bankrupt');
+      if (sociality >= 100) return ENDINGS_DATA.find(e => e.id === 'saint_god');
+      if (intelligence >= 80 && sociality >= 80 && scrap <= 20) return ENDINGS_DATA.find(e => e.id === 'president_guard');
+      if (humor >= 80 && intelligence >= 50 && scrap <= 20) return ENDINGS_DATA.find(e => e.id === 'comedy_star');
+      if (sociality < 0 && intelligence >= 20 && humor >= 40) return ENDINGS_DATA.find(e => e.id === 'selfish_neet');
+      if (sociality < 0 && intelligence >= 80 && scrap >= 50) return ENDINGS_DATA.find(e => e.id === 'cyber_terrorist');
+      if (humor < 0 && intelligence >= 40) return ENDINGS_DATA.find(e => e.id === 'air_freezer');
+      if (intelligence < 0 && humor >= 40 && scrap >= 50) return ENDINGS_DATA.find(e => e.id === 'prank_hacker');
+      if (sociality >= 50 && intelligence >= 20) return ENDINGS_DATA.find(e => e.id === 'kind_cleaner');
+      return ENDINGS_DATA.find(e => e.id === 'normal_proto');
+    }
+
+    function triggerEnding() {
+      state.phase = 'ending';
+      const ending = evaluateEnding();
+      const isNew = unlockEnding(ending.id);
+
+      sfx.ending();
+      switchScreen('ending');
+
+      document.getElementById('ending-title').textContent = `【結末：${ending.title}】`;
+      document.getElementById('ending-desc').innerHTML = ending.desc.replace(/\n/g, '<br/>');
+      document.getElementById('ending-chip-svg').innerHTML = renderChipSVG(ending.variant);
+      document.getElementById('ending-new-badge').classList.toggle('hidden', !isNew);
+
+      const unlockedCount = getUnlockedEndings().length;
+      document.getElementById('ending-progress-text').textContent = `${unlockedCount} / 12`;
+
+      // 最終ステータス表示順：1.体力 → 2.知識 → 3.社会性 → 4.ユーモア → 5.ストレス → 6.所持金
+      document.getElementById('ending-final-stats').innerHTML = `
+        <div class="bg-[#153b2b] p-2 rounded-xl"><div class="text-emerald-300/75">1. 体力</div><div class="font-mono-num font-bold text-emerald-200">${state.hp}/${state.max_hp}</div></div>
+        <div class="bg-[#153b2b] p-2 rounded-xl"><div class="text-amber-300/75">2. 知識</div><div class="font-mono-num font-bold text-amber-300">${state.intelligence}</div></div>
+        <div class="bg-[#153b2b] p-2 rounded-xl"><div class="text-green-300/75">3. 社会性</div><div class="font-mono-num font-bold text-green-300">${state.sociality}</div></div>
+        <div class="bg-[#153b2b] p-2 rounded-xl"><div class="text-pink-300/75">4. ユーモア</div><div class="font-mono-num font-bold text-pink-300">${state.humor}</div></div>
+        <div class="bg-[#153b2b] p-2 rounded-xl"><div class="text-rose-300/75">5. ストレス</div><div class="font-mono-num font-bold text-rose-300">${state.scrap}</div></div>
+        <div class="bg-[#153b2b] p-2 rounded-xl"><div class="text-amber-300/75">6. 所持金</div><div class="font-mono-num font-bold text-amber-200">${state.coin} coin</div></div>
+      `;
+    }
+
+    function openEncyclopedia() {
+      sfx.click();
+      const unlocked = getUnlockedEndings();
+      const grid = document.getElementById('encyclopedia-grid');
+
+      grid.innerHTML = ENDINGS_DATA.map((end, idx) => {
+        const isOpen = unlocked.includes(end.id);
+        return `
+          <div class="rounded-2xl p-3.5 border transition-all flex flex-col justify-between ${
+            isOpen
+              ? 'bg-[#1a4634] border-emerald-500/60'
+              : 'bg-[#0e2a1e] border-emerald-800/70 opacity-75'
+          }">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="font-mono-num text-xs text-emerald-400">No.${String(idx + 1).padStart(2, '0')}</span>
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-black ${isOpen ? end.tagColor : 'bg-slate-800 text-slate-400'}">
+                  ${isOpen ? end.tag : '未発見'}
+                </span>
+              </div>
+              <div class="flex items-center gap-3 mb-2">
+                <div class="w-12 h-12 rounded-xl bg-[#0e2a1e] border border-emerald-700/60 flex-shrink-0 flex items-center justify-center">
+                  ${isOpen ? renderChipSVG(end.variant) : '<span class="text-xl text-emerald-700">❓</span>'}
+                </div>
+                <div class="font-black text-xs sm:text-sm text-[#f4f1ea] leading-snug">
+                  ${isOpen ? end.title : '？？？？？？'}
+                </div>
+              </div>
+              <p class="text-[11px] text-emerald-100/80 leading-relaxed mb-2">
+                ${isOpen ? end.desc : 'まだ到達していない結末です。条件を満たして出荷を迎えよう！'}
+              </p>
+            </div>
+            <div class="pt-2 border-t border-emerald-700/50 text-[10px] text-amber-300/90 font-bold">
+              ヒント: ${end.hint}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('encyclopedia-footer-count').textContent = `達成状況: ${unlocked.length} / 12 種類`;
+      document.getElementById('modal-encyclopedia').classList.remove('hidden');
+    }
+
+    function closeEncyclopedia() {
+      sfx.click();
+      document.getElementById('modal-encyclopedia').classList.add('hidden');
+    }
+
+    // 初期描画
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('title-chip-svg').innerHTML = renderChipSVG('normal');
+      updateEncyclopediaCounters();
+      checkSaveExists();
+    });
+  </script>
+</body>
+</html>
